@@ -1,0 +1,144 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Entity Notes konfigurazioa",
+        "description": "{description}",
+        "sections": {
+          "display": {
+            "name": "Bistaratzea",
+            "data": {
+              "hide_markdown_toolbar": "Ezkutatu Markdown formatuaren tresna-barra",
+              "hide_markdown_placeholder": "Ezkutatu Markdown leku-markako testua",
+              "hide_preview_button": "Ezkutatu Aurrebista botoia",
+              "hide_markdown_hints": "Erabili eremu trinkoa ohar hutsetarako, eremuan klik egin arte",
+              "empty_note_placeholder": "Ohar hutsetarako testu pertsonalizatua",
+              "hide_last_modified": "Ezkutatu azken aldaketaren data"
+            }
+          },
+          "behaviour": {
+            "name": "Portaera",
+            "data": {
+              "hide_buttons_when_empty": "Ezkutatu Gorde/Ezabatu botoiak oharrik ez dagoenean",
+              "hide_buttons_until_focus": "Ezkutatu botoiak testu-eremuak fokua ez duenean",
+              "hide_char_count_until_focus": "Ezkutatu karaktere-kopurua testu-eremuak fokua ez duenean",
+              "confirm_delete": "Berretsi oharra ezabatu aurretik",
+              "delete_notes_with_entity": "Ezabatu oharrak automatikoki entitateak kentzen direnean",
+              "delete_notes_with_device": "Ezabatu oharrak automatikoki gailuak kentzen direnean"
+            }
+          },
+          "advanced": {
+            "name": "Aurreratua",
+            "data": {
+              "debug_logging": "Gaitu arazketa-erregistroa",
+              "max_note_length": "Oharraren gehieneko luzera (50-2000 karaktere)",
+              "enable_device_notes": "Gaitu gailuen oharrak",
+              "show_note_on_device_page": "Erakutsi oharrak gailuaren orrian",
+              "enable_device_type_notes": "Gaitu gailu-motako oharrak"
+            },
+            "data_description": {
+              "enable_device_type_notes": "Fabrikatzaile eta modelo bera duten gailuen artean partekatzen ditu oharrak. Aukera hau desgaitzen baduzu, ez da gordetako gailu-motako oharrik ezabatuko."
+            }
+          }
+        }
+      },
+      "reconfigure": {
+        "title": "Birkonfiguratu Entity Notes",
+        "description": "{description}",
+        "sections": {
+          "display": {
+            "name": "Bistaratzea",
+            "data": {
+              "hide_markdown_toolbar": "Ezkutatu Markdown formatuaren tresna-barra",
+              "hide_markdown_placeholder": "Ezkutatu Markdown leku-markako testua",
+              "hide_preview_button": "Ezkutatu Aurrebista botoia",
+              "hide_markdown_hints": "Erabili eremu trinkoa ohar hutsetarako, eremuan klik egin arte",
+              "empty_note_placeholder": "Ohar hutsetarako testu pertsonalizatua",
+              "hide_last_modified": "Ezkutatu azken aldaketaren data"
+            }
+          },
+          "behaviour": {
+            "name": "Portaera",
+            "data": {
+              "hide_buttons_when_empty": "Ezkutatu botoiak oharrik ez dagoenean",
+              "hide_buttons_until_focus": "Ezkutatu botoiak testu-eremuak fokua ez duenean",
+              "hide_char_count_until_focus": "Ezkutatu karaktere-kopurua testu-eremuak fokua ez duenean",
+              "confirm_delete": "Berretsi oharra ezabatu aurretik",
+              "delete_notes_with_entity": "Ezabatu oharrak automatikoki entitateak kentzen direnean",
+              "delete_notes_with_device": "Ezabatu oharrak automatikoki gailuak kentzen direnean"
+            }
+          },
+          "advanced": {
+            "name": "Aurreratua",
+            "data": {
+              "debug_logging": "Gaitu arazketa-erregistroa",
+              "max_note_length": "Oharraren gehieneko luzera (50-2000 karaktere)",
+              "enable_device_notes": "Gaitu gailuen oharrak",
+              "show_note_on_device_page": "Erakutsi oharrak gailuaren orrian",
+              "enable_device_type_notes": "Gaitu gailu-motako oharrak"
+            },
+            "data_description": {
+              "enable_device_type_notes": "Fabrikatzaile eta modelo bera duten gailuen artean partekatzen ditu oharrak. Aukera hau desgaitzen baduzu, ez da gordetako gailu-motako oharrik ezabatuko."
+            }
+          }
+        }
+      }
+    },
+    "error": {
+      "invalid_max_length": "Oharraren gehieneko luzerak 50 eta 2000 karaktere artean egon behar du",
+      "upgrade_failed": "Ezin izan da lehendik dagoen instalazioa bertsio-berritu"
+    },
+    "abort": {
+      "already_configured": "Entity Notes konfiguratuta dago jada. Ezarpenak aldatzeko, erabili lehendik dagoen integrazioaren aukerak.",
+      "reconfigure_successful": "Konfigurazioa ondo eguneratu da"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Entity Notes aukerak",
+        "description": "{description}\n\nKontuan izan: gorde ondoren, kargatu berriro integrazioa eta freskatu nabigatzailea guztiz (Ctrl+Shift+R / Cmd+Shift+R), bistaratze-aldaketek eragina izan dezaten.",
+        "sections": {
+          "display": {
+            "name": "Bistaratzea",
+            "data": {
+              "hide_markdown_toolbar": "Ezkutatu Markdown formatuaren tresna-barra",
+              "hide_markdown_placeholder": "Ezkutatu Markdown leku-markako testua",
+              "hide_preview_button": "Ezkutatu Aurrebista botoia",
+              "hide_markdown_hints": "Erabili eremu trinkoa ohar hutsetarako, eremuan klik egin arte",
+              "empty_note_placeholder": "Ohar hutsetarako testu pertsonalizatua",
+              "hide_last_modified": "Ezkutatu azken aldaketaren data"
+            }
+          },
+          "behaviour": {
+            "name": "Portaera",
+            "data": {
+              "hide_buttons_when_empty": "Ezkutatu botoiak oharrik ez dagoenean",
+              "hide_buttons_until_focus": "Ezkutatu botoiak testu-eremuak fokua ez duenean",
+              "hide_char_count_until_focus": "Ezkutatu karaktere-kopurua testu-eremuak fokua ez duenean",
+              "confirm_delete": "Berretsi oharra ezabatu aurretik",
+              "delete_notes_with_entity": "Ezabatu oharrak automatikoki entitateak kentzen direnean",
+              "delete_notes_with_device": "Ezabatu oharrak automatikoki gailuak kentzen direnean"
+            }
+          },
+          "advanced": {
+            "name": "Aurreratua",
+            "data": {
+              "debug_logging": "Gaitu arazketa-erregistroa",
+              "max_note_length": "Oharraren gehieneko luzera (50-2000 karaktere)",
+              "enable_device_notes": "Gaitu gailuen oharrak",
+              "show_note_on_device_page": "Erakutsi oharrak gailuaren orrian",
+              "enable_device_type_notes": "Gaitu gailu-motako oharrak"
+            },
+            "data_description": {
+              "enable_device_type_notes": "Fabrikatzaile eta modelo bera duten gailuen artean partekatzen ditu oharrak. Aukera hau desgaitzen baduzu, ez da gordetako gailu-motako oharrik ezabatuko."
+            }
+          }
+        }
+      }
+    },
+    "error": {
+      "invalid_max_length": "Oharraren gehieneko luzerak 50 eta 2000 karaktere artean egon behar du"
+    }
+  }
+}
