@@ -1,0 +1,144 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Configuración de Entity Notes",
+        "description": "{description}",
+        "sections": {
+          "display": {
+            "name": "Visualización",
+            "data": {
+              "hide_markdown_toolbar": "Ocultar la barra de herramientas de formato Markdown",
+              "hide_markdown_placeholder": "Ocultar el texto de ejemplo de Markdown",
+              "hide_preview_button": "Ocultar el botón Vista previa",
+              "hide_markdown_hints": "Usar un campo compacto para las notas vacías hasta hacer clic en él",
+              "empty_note_placeholder": "Texto personalizado para notas vacías",
+              "hide_last_modified": "Ocultar la fecha de última modificación"
+            }
+          },
+          "behaviour": {
+            "name": "Comportamiento",
+            "data": {
+              "hide_buttons_when_empty": "Ocultar los botones Guardar/Eliminar si no hay ninguna nota",
+              "hide_buttons_until_focus": "Ocultar los botones salvo cuando el área de texto tenga el foco",
+              "hide_char_count_until_focus": "Ocultar el recuento de caracteres salvo cuando el área de texto tenga el foco",
+              "confirm_delete": "Confirmar antes de eliminar una nota",
+              "delete_notes_with_entity": "Eliminar automáticamente las notas al eliminar las entidades",
+              "delete_notes_with_device": "Eliminar automáticamente las notas al eliminar los dispositivos"
+            }
+          },
+          "advanced": {
+            "name": "Avanzado",
+            "data": {
+              "debug_logging": "Activar el registro de depuración",
+              "max_note_length": "Longitud máxima de la nota (50-2000 caracteres)",
+              "enable_device_notes": "Activar las notas de dispositivos",
+              "show_note_on_device_page": "Mostrar las notas en la página del dispositivo",
+              "enable_device_type_notes": "Activar las notas por tipo de dispositivo"
+            },
+            "data_description": {
+              "enable_device_type_notes": "Comparte las notas entre dispositivos del mismo fabricante y modelo. Si desactivas esta opción, no se eliminará ninguna nota por tipo de dispositivo guardada."
+            }
+          }
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigurar Entity Notes",
+        "description": "{description}",
+        "sections": {
+          "display": {
+            "name": "Visualización",
+            "data": {
+              "hide_markdown_toolbar": "Ocultar la barra de herramientas de formato Markdown",
+              "hide_markdown_placeholder": "Ocultar el texto de ejemplo de Markdown",
+              "hide_preview_button": "Ocultar el botón Vista previa",
+              "hide_markdown_hints": "Usar un campo compacto para las notas vacías hasta hacer clic en él",
+              "empty_note_placeholder": "Texto personalizado para notas vacías",
+              "hide_last_modified": "Ocultar la fecha de última modificación"
+            }
+          },
+          "behaviour": {
+            "name": "Comportamiento",
+            "data": {
+              "hide_buttons_when_empty": "Ocultar los botones si no hay ninguna nota",
+              "hide_buttons_until_focus": "Ocultar los botones salvo cuando el área de texto tenga el foco",
+              "hide_char_count_until_focus": "Ocultar el recuento de caracteres salvo cuando el área de texto tenga el foco",
+              "confirm_delete": "Confirmar antes de eliminar una nota",
+              "delete_notes_with_entity": "Eliminar automáticamente las notas al eliminar las entidades",
+              "delete_notes_with_device": "Eliminar automáticamente las notas al eliminar los dispositivos"
+            }
+          },
+          "advanced": {
+            "name": "Avanzado",
+            "data": {
+              "debug_logging": "Activar el registro de depuración",
+              "max_note_length": "Longitud máxima de la nota (50-2000 caracteres)",
+              "enable_device_notes": "Activar las notas de dispositivos",
+              "show_note_on_device_page": "Mostrar las notas en la página del dispositivo",
+              "enable_device_type_notes": "Activar las notas por tipo de dispositivo"
+            },
+            "data_description": {
+              "enable_device_type_notes": "Comparte las notas entre dispositivos del mismo fabricante y modelo. Si desactivas esta opción, no se eliminará ninguna nota por tipo de dispositivo guardada."
+            }
+          }
+        }
+      }
+    },
+    "error": {
+      "invalid_max_length": "La longitud máxima de la nota debe estar entre 50 y 2000 caracteres",
+      "upgrade_failed": "No se ha podido actualizar la instalación existente"
+    },
+    "abort": {
+      "already_configured": "Entity Notes ya está configurado. Usa las opciones de la integración existente para cambiar sus ajustes.",
+      "reconfigure_successful": "Configuración actualizada correctamente"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opciones de Entity Notes",
+        "description": "{description}\n\nNota: después de guardar, vuelve a cargar la integración y fuerza la recarga del navegador (Ctrl+Shift+R / Cmd+Shift+R) para que se apliquen los cambios de visualización.",
+        "sections": {
+          "display": {
+            "name": "Visualización",
+            "data": {
+              "hide_markdown_toolbar": "Ocultar la barra de herramientas de formato Markdown",
+              "hide_markdown_placeholder": "Ocultar el texto de ejemplo de Markdown",
+              "hide_preview_button": "Ocultar el botón Vista previa",
+              "hide_markdown_hints": "Usar un campo compacto para las notas vacías hasta hacer clic en él",
+              "empty_note_placeholder": "Texto personalizado para notas vacías",
+              "hide_last_modified": "Ocultar la fecha de última modificación"
+            }
+          },
+          "behaviour": {
+            "name": "Comportamiento",
+            "data": {
+              "hide_buttons_when_empty": "Ocultar los botones si no hay ninguna nota",
+              "hide_buttons_until_focus": "Ocultar los botones salvo cuando el área de texto tenga el foco",
+              "hide_char_count_until_focus": "Ocultar el recuento de caracteres salvo cuando el área de texto tenga el foco",
+              "confirm_delete": "Confirmar antes de eliminar una nota",
+              "delete_notes_with_entity": "Eliminar automáticamente las notas al eliminar las entidades",
+              "delete_notes_with_device": "Eliminar automáticamente las notas al eliminar los dispositivos"
+            }
+          },
+          "advanced": {
+            "name": "Avanzado",
+            "data": {
+              "debug_logging": "Activar el registro de depuración",
+              "max_note_length": "Longitud máxima de la nota (50-2000 caracteres)",
+              "enable_device_notes": "Activar las notas de dispositivos",
+              "show_note_on_device_page": "Mostrar las notas en la página del dispositivo",
+              "enable_device_type_notes": "Activar las notas por tipo de dispositivo"
+            },
+            "data_description": {
+              "enable_device_type_notes": "Comparte las notas entre dispositivos del mismo fabricante y modelo. Si desactivas esta opción, no se eliminará ninguna nota por tipo de dispositivo guardada."
+            }
+          }
+        }
+      }
+    },
+    "error": {
+      "invalid_max_length": "La longitud máxima de la nota debe estar entre 50 y 2000 caracteres"
+    }
+  }
+}
