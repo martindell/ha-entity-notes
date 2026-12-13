@@ -47,6 +47,7 @@ from .const import (
     CONF_EMPTY_NOTE_PLACEHOLDER,
     CONF_HIDE_LAST_MODIFIED,
     CONF_EXCLUDED_ENTITIES,
+    CONF_EXCLUDED_ENTITY_PATTERNS,
     DEFAULT_DEBUG_LOGGING,
     DEFAULT_MAX_NOTE_LENGTH,
     DEFAULT_HIDE_BUTTONS_WHEN_EMPTY,
@@ -65,6 +66,7 @@ from .const import (
     DEFAULT_EMPTY_NOTE_PLACEHOLDER,
     DEFAULT_HIDE_LAST_MODIFIED,
     DEFAULT_EXCLUDED_ENTITIES,
+    DEFAULT_EXCLUDED_ENTITY_PATTERNS,
     FRONTEND_JS_PATH,
     EVENT_NOTES_UPDATED,
     EVENT_DEVICE_NOTES_UPDATED,
@@ -189,6 +191,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     empty_note_placeholder = options.get(CONF_EMPTY_NOTE_PLACEHOLDER, DEFAULT_EMPTY_NOTE_PLACEHOLDER)
     hide_last_modified = options.get(CONF_HIDE_LAST_MODIFIED, DEFAULT_HIDE_LAST_MODIFIED)
     excluded_entities = options.get(CONF_EXCLUDED_ENTITIES, DEFAULT_EXCLUDED_ENTITIES)
+    excluded_entity_patterns = options.get(CONF_EXCLUDED_ENTITY_PATTERNS, DEFAULT_EXCLUDED_ENTITY_PATTERNS)
 
     _configure_debug_logging(debug_logging)
     if debug_logging:
@@ -325,6 +328,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 CONF_EMPTY_NOTE_PLACEHOLDER: empty_note_placeholder,
                 CONF_HIDE_LAST_MODIFIED: hide_last_modified,
                 CONF_EXCLUDED_ENTITIES: excluded_entities,
+                CONF_EXCLUDED_ENTITY_PATTERNS: excluded_entity_patterns,
             },
             "entry_id": entry.entry_id,
             "entity_listener_remove": None,  # Will store the entity event listener removal callable
@@ -1002,6 +1006,7 @@ class EntityNotesJSView(HomeAssistantView):
         empty_note_placeholder = hass.data[DOMAIN]["config"].get(CONF_EMPTY_NOTE_PLACEHOLDER, "")
         hide_last_modified = hass.data[DOMAIN]["config"].get(CONF_HIDE_LAST_MODIFIED, False)
         excluded_entities = hass.data[DOMAIN]["config"].get(CONF_EXCLUDED_ENTITIES, DEFAULT_EXCLUDED_ENTITIES)
+        excluded_entity_patterns = hass.data[DOMAIN]["config"].get(CONF_EXCLUDED_ENTITY_PATTERNS, DEFAULT_EXCLUDED_ENTITY_PATTERNS)
 
         # Get the JavaScript file path
         js_file_path = Path(__file__).parent / FRONTEND_JS_PATH
@@ -1032,6 +1037,9 @@ class EntityNotesJSView(HomeAssistantView):
             js_content = js_content.replace('{{EMPTY_NOTE_PLACEHOLDER}}', json.dumps(empty_note_placeholder))
             js_content = js_content.replace('{{HIDE_LAST_MODIFIED}}', str(hide_last_modified).lower())
             js_content = js_content.replace('{{EXCLUDED_ENTITIES}}', json.dumps(excluded_entities))
+            js_content = js_content.replace('{{EXCLUDED_ENTITY_PATTERNS}}', json.dumps([
+                pattern.strip() for pattern in excluded_entity_patterns.split(",") if pattern.strip()
+            ]))
             js_content = js_content.replace('{{FRONTEND_TRANSLATIONS}}', json.dumps(translations))
 
             return web.Response(

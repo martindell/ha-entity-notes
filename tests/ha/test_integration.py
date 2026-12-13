@@ -54,6 +54,7 @@ class IntegrationTests(unittest.IsolatedAsyncioTestCase):
         values = schema({'display': {}, 'behaviour': {}, 'advanced': {}})
         self.assertEqual(values['advanced']['max_note_length'], 200)
         self.assertEqual(values['display']['excluded_entities'], [])
+        self.assertEqual(values['display']['excluded_entity_patterns'], '')
 
     async def test_excluded_entities_options_roundtrip_and_clear(self):
         selected = ['camera.front_door', 'climate.office']
@@ -79,11 +80,30 @@ class IntegrationTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_frontend_receives_exclusions_without_changing_notes(self):
         self.hass.data['entity_notes']['config']['excluded_entities'] = ['camera.front_door']
+        self.hass.data['entity_notes']['config']['excluded_entity_patterns'] = ' camera.*,  *.*_ble, '
         response = await EntityNotesJSView().get(self.request({}))
         self.assertEqual(response.status, 200)
         self.assertIn('excludedEntities: ["camera.front_door"]', response.text)
+        self.assertIn('excludedEntityPatterns: ["camera.*", "*.*_ble"]', response.text)
         self.assertNotIn('{{EXCLUDED_ENTITIES}}', response.text)
+        self.assertNotIn('{{EXCLUDED_ENTITY_PATTERNS}}', response.text)
         self.assertEqual(self.hass.data['entity_notes']['entity_notes']['sensor.test'], 'original')
+
+    async def test_wildcard_pattern_options_can_be_changed_and_cleared(self):
+        existing = {'excluded_entities': ['sensor.saved'],
+                    'excluded_entity_patterns': 'camera.*, *.*_ble'}
+        schema = build_options_schema(existing)
+        selected = schema({'display': {}, 'behaviour': {}, 'advanced': {}})
+        self.assertEqual(selected['display']['excluded_entity_patterns'], 'camera.*, *.*_ble')
+        self.assertEqual(normalize_options(selected, existing)['excluded_entities'], ['sensor.saved'])
+        cleared = schema({'display': {'excluded_entity_patterns': ''},
+                          'behaviour': {}, 'advanced': {}})
+        saved = normalize_options(cleared, existing)
+        self.assertEqual(saved['excluded_entity_patterns'], '')
+        self.assertEqual(saved['excluded_entities'], ['sensor.saved'])
+        with self.assertRaises(vol.Invalid):
+            schema({'display': {'excluded_entity_patterns': 'a' * 2001},
+                    'behaviour': {}, 'advanced': {}})
 
     async def test_store_roundtrip(self):
         await self.store.async_save({'entity_notes': {'sensor.test': 'saved'}, 'device_notes': {}})

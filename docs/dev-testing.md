@@ -132,8 +132,11 @@ More Info for these entities** and save. After reloading the integration and
 refreshing the browser, its More Info dialog should have no note editor. Another
 entity should still show the editor. Switch between the two without reloading
 the page to check that an old editor does not remain in the reused dialog.
-Remove the exclusion and refresh: the editor and any previously saved note
-should return. Device notes should remain visible throughout.
+Add `camera.*, *.*_ble` to **Additional entity ID patterns**. After saving
+and refreshing, check a matching camera and an entity ending in `_ble` both
+hide the editor, while an unrelated entity still shows it. Clear the patterns
+and remove the exact exclusion, then refresh: the editor and any previously
+saved note should return. Device notes should remain visible throughout.
 
 ## Save And Setup Regression Checks
 

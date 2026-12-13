@@ -295,6 +295,7 @@ Options are grouped into three sections in the integration settings.
 | Custom empty note placeholder | blank | Override the simple empty-note placeholder; leave blank to use the translated default |
 | Hide last modified date | `false` | Hide the timestamp shown below each note |
 | Exclude entities from More Info notes | none | Select entities whose More Info dialogs should not show the notes editor. Existing notes are kept; remove an entity from this list to show its editor again. Device notes are unaffected. |
+| Additional entity ID patterns | blank | Comma-separated wildcard patterns for more exclusions, such as `camera.*` or `*.*_ble`. `*` matches any characters and `?` matches one. Patterns match whole entity IDs, not friendly display names. Notes remain saved. |
 
 ### Behaviour
 

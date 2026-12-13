@@ -206,14 +206,19 @@ class DashboardTests(unittest.IsolatedAsyncioTestCase):
         device_note = self.state().attributes['device_notes']['device1']
         self.hass.config_entries.async_update_entry(self.entry, options={
             'excluded_entities': ['sensor.battery'],
+            'excluded_entity_patterns': 'sensor.*, camera.*',
         })
         await self.hass.async_block_till_done()
         self.assertEqual(self.hass.data['entity_notes']['config']['excluded_entities'], ['sensor.battery'])
+        self.assertEqual(self.hass.data['entity_notes']['config']['excluded_entity_patterns'], 'sensor.*, camera.*')
         self.assertEqual(self.state().attributes['entity_notes']['sensor.battery'], original)
         self.assertEqual(self.state().attributes['device_notes']['device1'], device_note)
-        self.hass.config_entries.async_update_entry(self.entry, options={'excluded_entities': []})
+        self.hass.config_entries.async_update_entry(self.entry, options={
+            'excluded_entities': [], 'excluded_entity_patterns': '',
+        })
         await self.hass.async_block_till_done()
         self.assertEqual(self.hass.data['entity_notes']['config']['excluded_entities'], [])
+        self.assertEqual(self.hass.data['entity_notes']['config']['excluded_entity_patterns'], '')
         self.assertEqual(self.state().attributes['entity_notes']['sensor.battery'], original)
 
     async def test_duplicate_setup_preserves_sensor_identity(self):

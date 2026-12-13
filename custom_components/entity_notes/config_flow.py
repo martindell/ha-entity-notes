@@ -33,6 +33,7 @@ from .const import (
     CONF_EMPTY_NOTE_PLACEHOLDER,
     CONF_HIDE_LAST_MODIFIED,
     CONF_EXCLUDED_ENTITIES,
+    CONF_EXCLUDED_ENTITY_PATTERNS,
     DEFAULT_DEBUG_LOGGING,
     DEFAULT_MAX_NOTE_LENGTH,
     DEFAULT_HIDE_BUTTONS_WHEN_EMPTY,
@@ -51,6 +52,7 @@ from .const import (
     DEFAULT_EMPTY_NOTE_PLACEHOLDER,
     DEFAULT_HIDE_LAST_MODIFIED,
     DEFAULT_EXCLUDED_ENTITIES,
+    DEFAULT_EXCLUDED_ENTITY_PATTERNS,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -70,6 +72,8 @@ SECTION_CONFIG = [
         (CONF_HIDE_LAST_MODIFIED, DEFAULT_HIDE_LAST_MODIFIED, bool),
         (CONF_EXCLUDED_ENTITIES, DEFAULT_EXCLUDED_ENTITIES,
          selector.EntitySelector(selector.EntitySelectorConfig(multiple=True))),
+        (CONF_EXCLUDED_ENTITY_PATTERNS, DEFAULT_EXCLUDED_ENTITY_PATTERNS,
+         vol.All(str, vol.Length(max=2000))),
     ]),
     (SECTION_BEHAVIOUR, [
         (CONF_HIDE_BUTTONS_WHEN_EMPTY, DEFAULT_HIDE_BUTTONS_WHEN_EMPTY, bool),
@@ -110,6 +114,14 @@ def build_options_schema(current_options: dict[str, Any] | None = None) -> vol.S
             if key == CONF_EMPTY_NOTE_PLACEHOLDER:
                 schema_key = vol.Optional(
                     key,
+                    description={
+                        "suggested_value": option_default(key, default, current_options)
+                    },
+                )
+            elif key == CONF_EXCLUDED_ENTITY_PATTERNS:
+                schema_key = vol.Optional(
+                    key,
+                    default=option_default(key, default, current_options),
                     description={
                         "suggested_value": option_default(key, default, current_options)
                     },

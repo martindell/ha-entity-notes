@@ -14,10 +14,12 @@
               "hide_markdown_hints": "Erabili eremu trinkoa ohar hutsetarako, eremuan klik egin arte",
               "empty_note_placeholder": "Ohar hutsetarako testu pertsonalizatua",
               "hide_last_modified": "Ezkutatu azken aldaketaren data",
-              "excluded_entities": "Ezkutatu entitate hauen oharrak informazio gehiagoren leihoan"
+              "excluded_entities": "Ezkutatu entitate hauen oharrak informazio gehiagoren leihoan",
+              "excluded_entity_patterns": "Entitate IDen eredu gehigarriak (komaz bereizita)"
             },
             "data_description": {
-              "excluded_entities": "Editorea soilik ezkutatzen da; gordetako oharrak ez dira ezabatzen. Kendu entitatea zerrendatik oharra berriro erakusteko."
+              "excluded_entities": "Editorea soilik ezkutatzen da; gordetako oharrak ez dira ezabatzen. Kendu entitatea zerrendatik oharra berriro erakusteko.",
+              "excluded_entity_patterns": "Entitatearen ID osoarekin bat egiten du, ez bistaratzeko izenarekin. * edozein testu da; ? karaktere bat. Adibidez: camera.*, *.*_ble"
             }
           },
           "behaviour": {
@@ -59,10 +61,12 @@
               "hide_markdown_hints": "Erabili eremu trinkoa ohar hutsetarako, eremuan klik egin arte",
               "empty_note_placeholder": "Ohar hutsetarako testu pertsonalizatua",
               "hide_last_modified": "Ezkutatu azken aldaketaren data",
-              "excluded_entities": "Ezkutatu entitate hauen oharrak informazio gehiagoren leihoan"
+              "excluded_entities": "Ezkutatu entitate hauen oharrak informazio gehiagoren leihoan",
+              "excluded_entity_patterns": "Entitate IDen eredu gehigarriak (komaz bereizita)"
             },
             "data_description": {
-              "excluded_entities": "Editorea soilik ezkutatzen da; gordetako oharrak ez dira ezabatzen. Kendu entitatea zerrendatik oharra berriro erakusteko."
+              "excluded_entities": "Editorea soilik ezkutatzen da; gordetako oharrak ez dira ezabatzen. Kendu entitatea zerrendatik oharra berriro erakusteko.",
+              "excluded_entity_patterns": "Entitatearen ID osoarekin bat egiten du, ez bistaratzeko izenarekin. * edozein testu da; ? karaktere bat. Adibidez: camera.*, *.*_ble"
             }
           },
           "behaviour": {
@@ -116,10 +120,12 @@
               "hide_markdown_hints": "Erabili eremu trinkoa ohar hutsetarako, eremuan klik egin arte",
               "empty_note_placeholder": "Ohar hutsetarako testu pertsonalizatua",
               "hide_last_modified": "Ezkutatu azken aldaketaren data",
-              "excluded_entities": "Ezkutatu entitate hauen oharrak informazio gehiagoren leihoan"
+              "excluded_entities": "Ezkutatu entitate hauen oharrak informazio gehiagoren leihoan",
+              "excluded_entity_patterns": "Entitate IDen eredu gehigarriak (komaz bereizita)"
             },
             "data_description": {
-              "excluded_entities": "Editorea soilik ezkutatzen da; gordetako oharrak ez dira ezabatzen. Kendu entitatea zerrendatik oharra berriro erakusteko."
+              "excluded_entities": "Editorea soilik ezkutatzen da; gordetako oharrak ez dira ezabatzen. Kendu entitatea zerrendatik oharra berriro erakusteko.",
+              "excluded_entity_patterns": "Entitatearen ID osoarekin bat egiten du, ez bistaratzeko izenarekin. * edozein testu da; ? karaktere bat. Adibidez: camera.*, *.*_ble"
             }
           },
           "behaviour": {
