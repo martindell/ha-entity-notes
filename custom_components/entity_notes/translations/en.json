@@ -13,7 +13,11 @@
               "hide_preview_button": "Hide the Preview button",
               "hide_markdown_hints": "Use compact empty note field until clicked",
               "empty_note_placeholder": "Custom empty note placeholder",
-              "hide_last_modified": "Hide last modified date"
+              "hide_last_modified": "Hide last modified date",
+              "excluded_entities": "Hide notes in More Info for these entities"
+            },
+            "data_description": {
+              "excluded_entities": "Only hides the editor; saved notes are not deleted. Remove an entity from this list to show its note again."
             }
           },
           "behaviour": {
@@ -54,7 +58,11 @@
               "hide_preview_button": "Hide the Preview button",
               "hide_markdown_hints": "Use compact empty note field until clicked",
               "empty_note_placeholder": "Custom empty note placeholder",
-              "hide_last_modified": "Hide last modified date"
+              "hide_last_modified": "Hide last modified date",
+              "excluded_entities": "Hide notes in More Info for these entities"
+            },
+            "data_description": {
+              "excluded_entities": "Only hides the editor; saved notes are not deleted. Remove an entity from this list to show its note again."
             }
           },
           "behaviour": {
@@ -107,7 +115,11 @@
               "hide_preview_button": "Hide the Preview button",
               "hide_markdown_hints": "Use compact empty note field until clicked",
               "empty_note_placeholder": "Custom empty note placeholder",
-              "hide_last_modified": "Hide last modified date"
+              "hide_last_modified": "Hide last modified date",
+              "excluded_entities": "Hide notes in More Info for these entities"
+            },
+            "data_description": {
+              "excluded_entities": "Only hides the editor; saved notes are not deleted. Remove an entity from this list to show its note again."
             }
           },
           "behaviour": {

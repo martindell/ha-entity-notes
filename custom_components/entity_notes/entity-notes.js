@@ -18,6 +18,7 @@ window.entityNotes = {
     hideMarkdownHints: {{HIDE_MARKDOWN_HINTS}},
     emptyNotePlaceholder: {{EMPTY_NOTE_PLACEHOLDER}},
     hideLastModified: {{HIDE_LAST_MODIFIED}},
+    excludedEntities: {{EXCLUDED_ENTITIES}},
     translations: {{FRONTEND_TRANSLATIONS}},
 
     // Convenience methods for users
@@ -1619,6 +1620,13 @@ function injectNotesIntoDialog(dialog) {
     // Remove any stale card from a previous entity (dialog element is reused)
     const existing = contentArea.querySelector('entity-notes-card');
     if (existing) existing.remove();
+
+    // The dialog can be reused for another entity; clear its previous card even
+    // when the newly selected entity is excluded. Notes remain stored unchanged.
+    if (window.entityNotes.excludedEntities?.includes(entityId)) {
+        dialog._entityNotesInjectedFor = entityId;
+        return;
+    }
 
     // Create and inject notes card
     const notesCard = document.createElement('entity-notes-card');

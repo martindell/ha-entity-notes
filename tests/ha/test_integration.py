@@ -15,6 +15,7 @@ from homeassistant.util.file import WriteError
 
 from custom_components.entity_notes import (
     EntityNotesStore, EntityNotesView, DeviceNotesView, EntityNotesRenderView,
+    EntityNotesJSView,
     async_register_services,
 )
 import custom_components.entity_notes as integration
@@ -52,6 +53,37 @@ class IntegrationTests(unittest.IsolatedAsyncioTestCase):
         schema = build_options_schema()
         values = schema({'display': {}, 'behaviour': {}, 'advanced': {}})
         self.assertEqual(values['advanced']['max_note_length'], 200)
+        self.assertEqual(values['display']['excluded_entities'], [])
+
+    async def test_excluded_entities_options_roundtrip_and_clear(self):
+        selected = ['camera.front_door', 'climate.office']
+        schema = build_options_schema()
+        entered = schema({'display': {'excluded_entities': selected},
+                          'behaviour': {}, 'advanced': {}})
+        saved = normalize_options(entered)
+        self.assertEqual(saved['excluded_entities'], selected)
+        with patch.object(EntityNotesOptionsFlow, 'config_entry', new_callable=PropertyMock) as entry:
+            entry.return_value = type('Entry', (), {'options': {}})()
+            result = await EntityNotesOptionsFlow().async_step_init(entered)
+        self.assertEqual(result['data']['excluded_entities'], selected)
+        self.assertEqual(build_options_schema(saved)({
+            'display': {}, 'behaviour': {}, 'advanced': {}
+        })['display']['excluded_entities'], selected)
+        cleared = build_options_schema(saved)({
+            'display': {'excluded_entities': []}, 'behaviour': {}, 'advanced': {}
+        })
+        self.assertEqual(normalize_options(cleared, saved)['excluded_entities'], [])
+        with self.assertRaises(vol.Invalid):
+            schema({'display': {'excluded_entities': ['not_an_entity']},
+                    'behaviour': {}, 'advanced': {}})
+
+    async def test_frontend_receives_exclusions_without_changing_notes(self):
+        self.hass.data['entity_notes']['config']['excluded_entities'] = ['camera.front_door']
+        response = await EntityNotesJSView().get(self.request({}))
+        self.assertEqual(response.status, 200)
+        self.assertIn('excludedEntities: ["camera.front_door"]', response.text)
+        self.assertNotIn('{{EXCLUDED_ENTITIES}}', response.text)
+        self.assertEqual(self.hass.data['entity_notes']['entity_notes']['sensor.test'], 'original')
 
     async def test_store_roundtrip(self):
         await self.store.async_save({'entity_notes': {'sensor.test': 'saved'}, 'device_notes': {}})

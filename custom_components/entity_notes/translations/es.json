@@ -13,7 +13,11 @@
               "hide_preview_button": "Ocultar el botón Vista previa",
               "hide_markdown_hints": "Usar un campo compacto para las notas vacías hasta hacer clic en él",
               "empty_note_placeholder": "Texto personalizado para notas vacías",
-              "hide_last_modified": "Ocultar la fecha de última modificación"
+              "hide_last_modified": "Ocultar la fecha de última modificación",
+              "excluded_entities": "Ocultar las notas en Más información para estas entidades"
+            },
+            "data_description": {
+              "excluded_entities": "Solo oculta el editor; las notas guardadas no se eliminan. Quita una entidad de la lista para volver a mostrar su nota."
             }
           },
           "behaviour": {
@@ -54,7 +58,11 @@
               "hide_preview_button": "Ocultar el botón Vista previa",
               "hide_markdown_hints": "Usar un campo compacto para las notas vacías hasta hacer clic en él",
               "empty_note_placeholder": "Texto personalizado para notas vacías",
-              "hide_last_modified": "Ocultar la fecha de última modificación"
+              "hide_last_modified": "Ocultar la fecha de última modificación",
+              "excluded_entities": "Ocultar las notas en Más información para estas entidades"
+            },
+            "data_description": {
+              "excluded_entities": "Solo oculta el editor; las notas guardadas no se eliminan. Quita una entidad de la lista para volver a mostrar su nota."
             }
           },
           "behaviour": {
@@ -107,7 +115,11 @@
               "hide_preview_button": "Ocultar el botón Vista previa",
               "hide_markdown_hints": "Usar un campo compacto para las notas vacías hasta hacer clic en él",
               "empty_note_placeholder": "Texto personalizado para notas vacías",
-              "hide_last_modified": "Ocultar la fecha de última modificación"
+              "hide_last_modified": "Ocultar la fecha de última modificación",
+              "excluded_entities": "Ocultar las notas en Más información para estas entidades"
+            },
+            "data_description": {
+              "excluded_entities": "Solo oculta el editor; las notas guardadas no se eliminan. Quita una entidad de la lista para volver a mostrar su nota."
             }
           },
           "behaviour": {

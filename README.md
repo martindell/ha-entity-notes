@@ -294,6 +294,7 @@ Options are grouped into three sections in the integration settings.
 | Use compact empty note field until clicked | `false` | Show a simple placeholder first, then reveal formatting controls and Markdown hints when editing starts |
 | Custom empty note placeholder | blank | Override the simple empty-note placeholder; leave blank to use the translated default |
 | Hide last modified date | `false` | Hide the timestamp shown below each note |
+| Exclude entities from More Info notes | none | Select entities whose More Info dialogs should not show the notes editor. Existing notes are kept; remove an entity from this list to show its editor again. Device notes are unaffected. |
 
 ### Behaviour
 
