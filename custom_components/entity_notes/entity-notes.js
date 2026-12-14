@@ -18,6 +18,8 @@ window.entityNotes = {
     hideMarkdownHints: {{HIDE_MARKDOWN_HINTS}},
     emptyNotePlaceholder: {{EMPTY_NOTE_PLACEHOLDER}},
     hideLastModified: {{HIDE_LAST_MODIFIED}},
+    excludedEntities: {{EXCLUDED_ENTITIES}},
+    excludedEntityPatterns: {{EXCLUDED_ENTITY_PATTERNS}},
     translations: {{FRONTEND_TRANSLATIONS}},
 
     // Convenience methods for users
@@ -1588,6 +1590,34 @@ function findDialogContentArea(dialog) {
     return searchShadow(dialog.shadowRoot, 6);
 }
 
+// Match an entire entity ID against simple glob patterns without evaluating a
+// regular expression supplied through settings. * matches any run, ? one char.
+function entityIdMatchesGlob(entityId, pattern) {
+    let idIndex = 0, patternIndex = 0, starIndex = -1, retryIndex = 0;
+    while (idIndex < entityId.length) {
+        if (patternIndex < pattern.length &&
+            (pattern[patternIndex] === '?' || pattern[patternIndex] === entityId[idIndex])) {
+            idIndex++;
+            patternIndex++;
+        } else if (pattern[patternIndex] === '*') {
+            starIndex = patternIndex++;
+            retryIndex = idIndex;
+        } else if (starIndex !== -1) {
+            patternIndex = starIndex + 1;
+            idIndex = ++retryIndex;
+        } else {
+            return false;
+        }
+    }
+    while (pattern[patternIndex] === '*') patternIndex++;
+    return patternIndex === pattern.length;
+}
+
+function isEntityExcluded(entityId) {
+    return window.entityNotes.excludedEntities?.includes(entityId) ||
+        window.entityNotes.excludedEntityPatterns?.some(pattern => entityIdMatchesGlob(entityId, pattern));
+}
+
 function injectNotesIntoDialog(dialog) {
     debugLog('Entity Notes: Attempting to inject notes into dialog');
 
@@ -1619,6 +1649,13 @@ function injectNotesIntoDialog(dialog) {
     // Remove any stale card from a previous entity (dialog element is reused)
     const existing = contentArea.querySelector('entity-notes-card');
     if (existing) existing.remove();
+
+    // The dialog can be reused for another entity; clear its previous card even
+    // when the newly selected entity is excluded. Notes remain stored unchanged.
+    if (isEntityExcluded(entityId)) {
+        dialog._entityNotesInjectedFor = entityId;
+        return;
+    }
 
     // Create and inject notes card
     const notesCard = document.createElement('entity-notes-card');

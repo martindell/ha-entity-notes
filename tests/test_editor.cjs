@@ -178,6 +178,46 @@ const ctx2={console,window:{location:{origin:'https://ha.local'},entityNotes:{de
  MutationObserver:class{constructor(callback){this.callback=callback;this.observed=null;}observe(root){this.observed=root;}}};
 vm.createContext(ctx2);vm.runInContext(dpSlice,ctx2);
 const DP=ctx2.DevicePage;
+// More Info dialogs are reused; an excluded entity must remove the old card,
+// and an ordinary entity must regain its editor after switching back.
+const content={card:null,querySelector(s){return s==='entity-notes-card'?this.card:null;},appendChild(el){this.card=el;}};
+const dialog={entityId:'sensor.normal',shadowRoot:{querySelector:s=>s==='.dialog__body'?content:null}};
+let noteLoads=0;
+const oldCreate=ctx2.document.createElement,oldTimer=ctx2.setTimeout;
+ctx2.document.createElement=tag=>({attributes:{},setAttribute(k,v){this.attributes[k]=v;},loadNote(){noteLoads++;},remove(){this.removed=true;if(content.card===this)content.card=null;}});
+ctx2.setTimeout=fn=>fn();
+ctx2.window.entityNotes.excludedEntities=['camera.front_door'];
+ctx2.window.entityNotes.excludedEntityPatterns=[];
+ctx2.injectNotesIntoDialog(dialog);
+assert.equal(content.card.attributes['entity-id'],'sensor.normal');
+assert.equal(noteLoads,1);
+const originalCard=content.card;
+dialog.entityId='camera.front_door';
+ctx2.injectNotesIntoDialog(dialog);
+ctx2.injectNotesIntoDialog(dialog);
+assert.equal(originalCard.removed,true);
+assert.equal(content.card,null);
+assert.equal(noteLoads,1);
+assert.equal(dialog._entityNotesInjectedFor,'camera.front_door');
+dialog.entityId='sensor.normal';
+ctx2.injectNotesIntoDialog(dialog);
+assert.equal(content.card.attributes['entity-id'],'sensor.normal');
+assert.equal(noteLoads,2);
+// Pattern exclusions use complete entity IDs, not substrings or friendly names.
+ctx2.window.entityNotes.excludedEntities=[];
+ctx2.window.entityNotes.excludedEntityPatterns=['camera.*','sensor.?_ble','light.kitchen'];
+for(const [id,excluded] of [
+ ['camera.front_door',true],['camera.front_door_extra',true],
+ ['sensor.a_ble',true],['sensor.ab_ble',false],
+ ['light.kitchen',true],['light.kitchen_ceiling',false],
+ ['switch.camera.front_door',false],['sensor.normal',false]
+]){
+ dialog.entityId=id;
+ ctx2.injectNotesIntoDialog(dialog);
+ assert.equal(content.card===null,excluded,`pattern exclusion for ${id}`);
+}
+ctx2.document.createElement=oldCreate;ctx2.setTimeout=oldTimer;
+console.log('PASS: exact and wildcard exclusions hide only matching entity IDs; reused dialogs recover');
 function fakeDevicePage(deviceId,withInfoCard=true){
  const shadow={staleCard:null,columns:null,infoCard:withInfoCard?{parentElement:{inserts:[],insertBefore(node,before){this.inserts.push({node,before});}}}:null,
   querySelector(sel){

@@ -26,6 +26,8 @@ CONF_HIDE_PREVIEW_BUTTON = "hide_preview_button"
 CONF_HIDE_MARKDOWN_HINTS = "hide_markdown_hints"
 CONF_EMPTY_NOTE_PLACEHOLDER = "empty_note_placeholder"
 CONF_HIDE_LAST_MODIFIED = "hide_last_modified"
+CONF_EXCLUDED_ENTITIES = "excluded_entities"
+CONF_EXCLUDED_ENTITY_PATTERNS = "excluded_entity_patterns"
 
 # Events
 EVENT_NOTES_UPDATED = "entity_notes_updated"
@@ -65,6 +67,8 @@ DEFAULT_HIDE_PREVIEW_BUTTON = False
 DEFAULT_HIDE_MARKDOWN_HINTS = False
 DEFAULT_EMPTY_NOTE_PLACEHOLDER = ""
 DEFAULT_HIDE_LAST_MODIFIED = False
+DEFAULT_EXCLUDED_ENTITIES = []
+DEFAULT_EXCLUDED_ENTITY_PATTERNS = ""
 
 # File paths
 FRONTEND_JS_PATH = "entity-notes.js"

@@ -13,7 +13,13 @@
               "hide_preview_button": "Ocultar el botón Vista previa",
               "hide_markdown_hints": "Usar un campo compacto para las notas vacías hasta hacer clic en él",
               "empty_note_placeholder": "Texto personalizado para notas vacías",
-              "hide_last_modified": "Ocultar la fecha de última modificación"
+              "hide_last_modified": "Ocultar la fecha de última modificación",
+              "excluded_entities": "Ocultar las notas en Más información para estas entidades",
+              "excluded_entity_patterns": "Patrones adicionales de ID de entidad"
+            },
+            "data_description": {
+              "excluded_entities": "Solo oculta el editor; las notas guardadas no se eliminan. Quita una entidad de la lista para volver a mostrar su nota.",
+              "excluded_entity_patterns": "Introduce patrones separados por comas. Coincide con el ID completo de la entidad, no con su nombre visible. * representa cualquier texto y ? un carácter. Ejemplo: camera.*, *.*_ble"
             }
           },
           "behaviour": {
@@ -54,7 +60,13 @@
               "hide_preview_button": "Ocultar el botón Vista previa",
               "hide_markdown_hints": "Usar un campo compacto para las notas vacías hasta hacer clic en él",
               "empty_note_placeholder": "Texto personalizado para notas vacías",
-              "hide_last_modified": "Ocultar la fecha de última modificación"
+              "hide_last_modified": "Ocultar la fecha de última modificación",
+              "excluded_entities": "Ocultar las notas en Más información para estas entidades",
+              "excluded_entity_patterns": "Patrones adicionales de ID de entidad"
+            },
+            "data_description": {
+              "excluded_entities": "Solo oculta el editor; las notas guardadas no se eliminan. Quita una entidad de la lista para volver a mostrar su nota.",
+              "excluded_entity_patterns": "Introduce patrones separados por comas. Coincide con el ID completo de la entidad, no con su nombre visible. * representa cualquier texto y ? un carácter. Ejemplo: camera.*, *.*_ble"
             }
           },
           "behaviour": {
@@ -107,7 +119,13 @@
               "hide_preview_button": "Ocultar el botón Vista previa",
               "hide_markdown_hints": "Usar un campo compacto para las notas vacías hasta hacer clic en él",
               "empty_note_placeholder": "Texto personalizado para notas vacías",
-              "hide_last_modified": "Ocultar la fecha de última modificación"
+              "hide_last_modified": "Ocultar la fecha de última modificación",
+              "excluded_entities": "Ocultar las notas en Más información para estas entidades",
+              "excluded_entity_patterns": "Patrones adicionales de ID de entidad"
+            },
+            "data_description": {
+              "excluded_entities": "Solo oculta el editor; las notas guardadas no se eliminan. Quita una entidad de la lista para volver a mostrar su nota.",
+              "excluded_entity_patterns": "Introduce patrones separados por comas. Coincide con el ID completo de la entidad, no con su nombre visible. * representa cualquier texto y ? un carácter. Ejemplo: camera.*, *.*_ble"
             }
           },
           "behaviour": {

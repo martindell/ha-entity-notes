@@ -125,6 +125,19 @@ its `entity_notes` and `device_notes` attributes.
 Automated HA tests cover platform setup/unload/reload, legacy strings and current
 note records, mutations, failed writes, raw Jinja text and recorder exclusions.
 
+## Entity exclusions
+
+In Entity Notes → Configure → Display, select an entity under **Hide notes in
+More Info for these entities** and save. After reloading the integration and
+refreshing the browser, its More Info dialog should have no note editor. Another
+entity should still show the editor. Switch between the two without reloading
+the page to check that an old editor does not remain in the reused dialog.
+Add `camera.*, *.*_ble` to **Additional entity ID patterns**. After saving
+and refreshing, check a matching camera and an entity ending in `_ble` both
+hide the editor, while an unrelated entity still shows it. Clear the patterns
+and remove the exact exclusion, then refresh: the editor and any previously
+saved note should return. Device notes should remain visible throughout.
+
 ## Save And Setup Regression Checks
 
 Automated tests also delay a storage write across a reload, reject queued/new
