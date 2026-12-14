@@ -121,7 +121,6 @@ def build_options_schema(current_options: dict[str, Any] | None = None) -> vol.S
             elif key == CONF_EXCLUDED_ENTITY_PATTERNS:
                 schema_key = vol.Optional(
                     key,
-                    default=option_default(key, default, current_options),
                     description={
                         "suggested_value": option_default(key, default, current_options)
                     },

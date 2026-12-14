@@ -54,7 +54,8 @@ class IntegrationTests(unittest.IsolatedAsyncioTestCase):
         values = schema({'display': {}, 'behaviour': {}, 'advanced': {}})
         self.assertEqual(values['advanced']['max_note_length'], 200)
         self.assertEqual(values['display']['excluded_entities'], [])
-        self.assertEqual(values['display']['excluded_entity_patterns'], '')
+        self.assertNotIn('excluded_entity_patterns', values['display'])
+        self.assertEqual(normalize_options(values)['excluded_entity_patterns'], '')
 
     async def test_excluded_entities_options_roundtrip_and_clear(self):
         selected = ['camera.front_door', 'climate.office']
@@ -93,14 +94,31 @@ class IntegrationTests(unittest.IsolatedAsyncioTestCase):
         existing = {'excluded_entities': ['sensor.saved'],
                     'excluded_entity_patterns': 'camera.*, *.*_ble'}
         schema = build_options_schema(existing)
-        selected = schema({'display': {}, 'behaviour': {}, 'advanced': {}})
-        self.assertEqual(selected['display']['excluded_entity_patterns'], 'camera.*, *.*_ble')
-        self.assertEqual(normalize_options(selected, existing)['excluded_entities'], ['sensor.saved'])
-        cleared = schema({'display': {'excluded_entity_patterns': ''},
-                          'behaviour': {}, 'advanced': {}})
+        display_fields = next(value.schema.schema for key, value in schema.schema.items()
+                              if key.schema == 'display')
+        pattern_field = next(key for key in display_fields
+                             if key.schema == 'excluded_entity_patterns')
+        self.assertIs(pattern_field.default, vol.UNDEFINED)
+        self.assertEqual(pattern_field.description['suggested_value'],
+                         'camera.*, *.*_ble')
+        # Home Assistant's optional text input submits an emptied value as an
+        # omitted key. A schema default must not restore the old pattern.
+        cleared = schema({'display': {}, 'behaviour': {}, 'advanced': {}})
+        self.assertNotIn('excluded_entity_patterns', cleared['display'])
         saved = normalize_options(cleared, existing)
         self.assertEqual(saved['excluded_entity_patterns'], '')
         self.assertEqual(saved['excluded_entities'], ['sensor.saved'])
+        explicit_empty = schema({'display': {'excluded_entity_patterns': ''},
+                                 'behaviour': {}, 'advanced': {}})
+        self.assertEqual(normalize_options(explicit_empty, existing)['excluded_entity_patterns'], '')
+        unchanged = schema({'display': {'excluded_entity_patterns': 'camera.*, *.*_ble'},
+                            'behaviour': {}, 'advanced': {}})
+        self.assertEqual(normalize_options(unchanged, existing)['excluded_entity_patterns'],
+                         'camera.*, *.*_ble')
+        replaced = schema({'display': {'excluded_entity_patterns': 'sensor.*'},
+                           'behaviour': {}, 'advanced': {}})
+        self.assertEqual(normalize_options(replaced, existing)['excluded_entity_patterns'],
+                         'sensor.*')
         with self.assertRaises(vol.Invalid):
             schema({'display': {'excluded_entity_patterns': 'a' * 2001},
                     'behaviour': {}, 'advanced': {}})
