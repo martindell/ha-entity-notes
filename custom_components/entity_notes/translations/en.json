@@ -15,11 +15,11 @@
               "empty_note_placeholder": "Custom empty note placeholder",
               "hide_last_modified": "Hide last modified date",
               "excluded_entities": "Hide notes in More Info for these entities",
-              "excluded_entity_patterns": "Additional entity ID patterns (comma-separated)"
+              "excluded_entity_patterns": "Additional entity ID patterns"
             },
             "data_description": {
               "excluded_entities": "Only hides the editor; saved notes are not deleted. Remove an entity from this list to show its note again.",
-              "excluded_entity_patterns": "Match entire entity IDs, not display names. * matches any characters; ? matches one. Example: camera.*, *.*_ble"
+              "excluded_entity_patterns": "Enter comma-separated patterns. Match entire entity IDs, not display names. * matches any characters; ? matches one. Example: camera.*, *.*_ble"
             }
           },
           "behaviour": {
@@ -62,11 +62,11 @@
               "empty_note_placeholder": "Custom empty note placeholder",
               "hide_last_modified": "Hide last modified date",
               "excluded_entities": "Hide notes in More Info for these entities",
-              "excluded_entity_patterns": "Additional entity ID patterns (comma-separated)"
+              "excluded_entity_patterns": "Additional entity ID patterns"
             },
             "data_description": {
               "excluded_entities": "Only hides the editor; saved notes are not deleted. Remove an entity from this list to show its note again.",
-              "excluded_entity_patterns": "Match entire entity IDs, not display names. * matches any characters; ? matches one. Example: camera.*, *.*_ble"
+              "excluded_entity_patterns": "Enter comma-separated patterns. Match entire entity IDs, not display names. * matches any characters; ? matches one. Example: camera.*, *.*_ble"
             }
           },
           "behaviour": {
@@ -121,11 +121,11 @@
               "empty_note_placeholder": "Custom empty note placeholder",
               "hide_last_modified": "Hide last modified date",
               "excluded_entities": "Hide notes in More Info for these entities",
-              "excluded_entity_patterns": "Additional entity ID patterns (comma-separated)"
+              "excluded_entity_patterns": "Additional entity ID patterns"
             },
             "data_description": {
               "excluded_entities": "Only hides the editor; saved notes are not deleted. Remove an entity from this list to show its note again.",
-              "excluded_entity_patterns": "Match entire entity IDs, not display names. * matches any characters; ? matches one. Example: camera.*, *.*_ble"
+              "excluded_entity_patterns": "Enter comma-separated patterns. Match entire entity IDs, not display names. * matches any characters; ? matches one. Example: camera.*, *.*_ble"
             }
           },
           "behaviour": {
