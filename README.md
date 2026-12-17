@@ -9,6 +9,31 @@
 
 Entity Notes adds a notes panel to Home Assistant entity and device dialogs, so you can keep maintenance details, battery replacement dates, wiring notes, and setup reminders next to the things they describe.
 
+## Upgrading to 4.0.0
+
+**Back up Home Assistant before upgrading.**
+Version 3.8 users keep their notes and the same storage format (version 3).
+Restart Home Assistant after installing the update and refresh each browser
+or app. Check these changes before relying on existing dashboards or automations.
+
+- **Access.** Sign in as an administrator to use the editor, note APIs or
+  integration actions. Home Assistant can still run internal actions without
+  a user ID. Review any scripts that give others access to those actions.
+- **Dashboards.** New installs and upgrades show only the note count by
+  default. Restore individual cards using **Settings → Devices & services →
+  Entity Notes → Configure → Advanced → Share notes for selected entities**.
+  [Review who can read the sensor](#notes-in-dashboard-cards) before sharing.
+- **Templates.** Jinja is off by default, including after an upgrade. Review
+  saved and restored notes before enabling **Render Jinja templates in notes**
+  under **Advanced**. Markdown still works.
+- **Automations.** Replace response-event listeners and reads of
+  `trigger.event.data.note` with [direct action responses](#read-notes-from-services).
+  Update events now carry only identifiers.
+
+**Never store secrets in notes.** Home Assistant can retain action inputs in
+`call_service` events, logs, traces and backups. The upgrade does not erase
+earlier events or copies of notes. These remain subject to your retention policy.
+
 <p align="center">
   <img src="docs/images/entity-notes-live-preview.png" alt="Entity Notes editor with live preview" width="760">
 </p>
@@ -17,8 +42,7 @@ Entity Notes adds a notes panel to Home Assistant entity and device dialogs, so 
 
 - Add notes to Home Assistant entities and devices
 - Format notes with Markdown using the built-in toolbar
-- Preview Markdown and Jinja2 templates before saving
-- Insert Home Assistant template values such as `{{ states('sensor.example') }}`
+- Preview Markdown before saving and optionally render Jinja2 templates
 - [Display saved notes in dashboard Markdown cards](#notes-in-dashboard-cards)
 - Track when each note was last updated
 - Keep notes across restarts using Home Assistant storage
@@ -52,10 +76,10 @@ Entity Notes adds a notes panel to Home Assistant entity and device dialogs, so 
 
 ### Manual
 
-1. Download the latest release from the [releases page](https://github.com/martindell/ha-entity-notes/releases).
-2. Extract the release archive.
-3. Copy `custom_components/entity_notes` into your Home Assistant `custom_components` directory.
-4. Restart Home Assistant.
+1. Download `entity_notes.zip` from the [latest release](https://github.com/martindell/ha-entity-notes/releases/latest).
+2. Extract the contents into `/config/custom_components/entity_notes/`. Check that `manifest.json` is directly inside that folder.
+3. Keep any copies of the previous version outside `custom_components` to avoid duplicate integrations.
+4. Restart Home Assistant and refresh your browser or app.
 
 ## Setup
 
@@ -70,6 +94,8 @@ again will leave the existing integration and dashboard sensor unchanged.
 If a frontend option does not appear to change immediately, reload the integration and hard-refresh your browser or clear the Home Assistant app cache.
 
 ## Usage
+
+Sign in with a Home Assistant administrator account.
 
 1. Open an entity's **More info** dialog.
 2. Scroll to the **Notes** section.
@@ -90,7 +116,7 @@ Device notes work in the same way from device dialogs.
 
 *One shared note, available on every device with the same manufacturer and model.*
 
-Enable **Device-type notes** under **Settings → Devices & services → Entity Notes
+Choose **Enable device-type notes** under **Settings → Devices & services → Entity Notes
 → Configure → Advanced** to share instructions across devices with the same
 manufacturer and model. This option is off by default. After changing options,
 hard-refresh the browser.
@@ -121,10 +147,9 @@ feature without deleting its saved notes. Removing an individual device never
 deletes its type's shared note, even when the last device is removed. Delete a
 shared note explicitly from a matching device's editor.
 
-Shared notes are included in backup/restore. Storage upgrades automatically to
-version 3 while retaining existing notes. To roll back to a release that uses
-storage version 2, restore a Home Assistant backup taken before the upgrade;
-older releases cannot read version 3 storage.
+Shared notes are included in backups. Upgrades from storage version 2 migrate
+notes to version 3 automatically. A release that uses version 2 cannot read the
+newer format. To return to that release, restore a pre-upgrade backup.
 
 
 ## Markdown And Templates
@@ -146,47 +171,78 @@ Notes support common Markdown:
 ---
 ````
 
-Jinja2 templates are rendered by Home Assistant. For example:
+By default, the editor and preview display Jinja expressions literally. To
+let Home Assistant evaluate them, enable **Render Jinja templates in notes**
+under **Advanced**. Templates can read Home Assistant state. Review the source
+of existing notes first, and turn rendering off before restoring unfamiliar
+notes so you can review those too. The example below shows a date and the
+current entity state.
 
 ```jinja
 Battery replaced on {{ now().strftime('%Y-%m-%d') }}
 Current value: {{ states(entity_id) }}
 ```
 
-The following template variables are available when relevant:
+If a template fails, looks too slow in Home Assistant's preliminary check or
+produces more than 8,192 characters, the integration returns the source text.
+The preliminary check cannot guarantee a time limit. Only enable templates
+when you trust all note sources.
+
+Available template variables depend on the note's target.
 
 | Variable | Description |
 | --- | --- |
 | `entity_id` | The current entity ID |
 | `device_id` | The current device ID |
-| `user` | The current Home Assistant user name |
+| `user` | The authenticated Home Assistant user's name |
 
 ## Notes In Dashboard Cards
 
-The integration creates `sensor.entity_notes`. Its state is the total number of
-saved entity, device and device-type notes (each shared note counts once). Three attributes expose the saved text:
+The state of `sensor.entity_notes` counts all saved entity, device and device-type
+notes, with each shared note counted once. By default, the three note mappings
+are empty. Under **Configure → Advanced**, choose what the sensor publishes.
+
+| Setting | Text exposed to anyone who can read the sensor |
+| --- | --- |
+| Both sharing options left at their defaults | None |
+| **Share notes for selected entities** | Only notes for the selected entity IDs |
+| **Share all notes through the dashboard sensor** | All entity, device and device-type notes, including hidden ones. This overrides the selection. |
+
+**Sharing applies to the sensor as a whole.** A card that shows one note does
+not restrict access to the other values on the sensor. Hiding the editor also
+leaves sharing unchanged. To stop sharing all text, turn off the share-all
+switch **and** clear the selected IDs.
+
+Selections use exact IDs. After renaming `sensor.old_battery` to
+`sensor.new_battery`, remove the old ID, select the new one if needed and
+update your card. An old selection can publish a different note if the ID is
+reused. Review the list after removing entities or restoring a backup.
+
+The published mappings contain raw text.
 
 | Attribute | Contents |
 | --- | --- |
 | `entity_notes` | Entity ID → note text |
 | `device_notes` | Device ID → note text |
-| `device_type_notes` | JSON-encoded `[manufacturer, model]` pair → shared text; matching ignores case and surrounding spaces |
+| `device_type_notes` | JSON-encoded `[manufacturer, model]` pair → shared text. Matching ignores case and surrounding spaces. |
 
-These mappings update automatically after saves, deletions, entity renames and
-backup restores. Existing notes are available after startup. Note contents are
-excluded from recorder history; the original notes storage and backups remain
-unchanged. The attributes are readable like other Home Assistant entity states.
+The mappings update after saves, deletions, entity renames and restores.
+Entity Notes excludes these three sensor attributes from Recorder history.
+That exclusion does not cover action inputs, traces or backups.
 
 ### Add A Note To Your Dashboard
 
 1. Save a note on an entity using its **More info → Notes** editor. For example,
    save `Last charged on 8 November` on a battery sensor.
-2. Open **Developer Tools → States** and search for `sensor.entity_notes`.
+2. In **Configure → Advanced**, add just that battery sensor to **Share notes
+   for selected entities**. Leave **Share all notes through the dashboard
+   sensor** off and save.
+3. Open **Developer Tools → States** and search for `sensor.entity_notes`.
    Check that your entity ID and note appear in its `entity_notes` attribute.
-3. Edit your dashboard, select **Add card**, then choose **Manual**.
-4. Paste the YAML below, replacing every occurrence of `sensor.example_battery`
+4. Edit your dashboard, select **Add card**, then choose **Manual**.
+5. Paste the YAML below, replacing every occurrence of `sensor.example_battery`
    with your battery entity ID, then save the card.
-5. Edit and save the original note again. The card updates automatically without
+6. Edit and save the original note again. The card updates automatically without
    a browser refresh. Deleting the note clears its text from the card.
 
 This example shows the battery name and percentage above its saved note:
@@ -200,6 +256,10 @@ content: |
 ```
 
 ### Show A Device Note
+
+Device notes require **Share all notes through the dashboard sensor**. If the
+dashboard only needs one maintenance reminder, consider storing it on a single
+selected entity instead.
 
 To add a device note, go to **Settings → Devices & services → Devices**, open
 that device, select the pencil button to edit it, and find **Notes** in the
@@ -215,7 +275,7 @@ content: |
   {{ (state_attr('sensor.entity_notes', 'device_notes') or {}).get(device_id('sensor.example_battery'), '') }}
 ```
 
-### List All Entity Notes
+### List Shared Entity Notes
 
 For a notes overview, paste this into a Manual card. No entity IDs need changing:
 
@@ -237,7 +297,8 @@ content: |
 
 ### List All Device Notes
 
-This version lists device IDs and their saved notes:
+This version lists device IDs and their saved notes when **Share all notes
+through the dashboard sensor** is enabled.
 
 ```yaml
 type: markdown
@@ -270,15 +331,14 @@ different entity ID (or you rename it), replace `sensor.entity_notes` in the
 examples with its actual ID from **Developer Tools → States**.
 
 If the sensor is missing after an upgrade, restart Home Assistant and confirm
-that Entity Notes is loaded. If a single-note card is blank, check the lookup ID
-against the sensor's attributes; an entity note and its device note are separate.
+that Entity Notes is loaded. If a card is blank, check the sharing settings and
+compare the lookup ID with the sensor's attributes. An entity note and its
+device note are separate.
 
 The attributes contain raw saved text, including Markdown. Jinja written in the
 card YAML works normally, but Jinja inside a retrieved note is not evaluated a
 second time. For example, a stored note containing `{{ states('sensor.foo') }}`
-displays that expression literally. This does not change template rendering in
-the integration's own note dialogs. Stored device notes remain accessible even
-when the device-note editor is disabled.
+displays that expression literally, even if Jinja is enabled in the note dialogs.
 
 ## Configuration
 
@@ -294,7 +354,7 @@ Options are grouped into three sections in the integration settings.
 | Use compact empty note field until clicked | `false` | Show a simple placeholder first, then reveal formatting controls and Markdown hints when editing starts |
 | Custom empty note placeholder | blank | Override the simple empty-note placeholder; leave blank to use the translated default |
 | Hide last modified date | `false` | Hide the timestamp shown below each note |
-| Exclude entities from More Info notes | none | Select entities whose More Info dialogs should not show the notes editor. Existing notes are kept; remove an entity from this list to show its editor again. Device notes are unaffected. |
+| Hide notes in More Info for these entities | none | Hide the editor on selected entities. Stored notes and dashboard sharing stay unchanged. |
 | Additional entity ID patterns | blank | Comma-separated wildcard patterns for more exclusions, such as `camera.*` or `*.*_ble`. `*` matches any characters and `?` matches one. Patterns match whole entity IDs, not friendly display names. Notes remain saved. |
 
 ### Behaviour
@@ -311,26 +371,31 @@ Options are grouped into three sections in the integration settings.
 
 | Option | Default | Description |
 | --- | --- | --- |
-| Enable device notes | `true` | Show the notes editor in device settings |
+| Enable device notes | `true` | Enable the individual device editor and its REST endpoints |
 | Enable device-type notes | `false` | Share notes across devices with the same manufacturer and model |
+| Share notes for selected entities | none | Publish raw notes for exact entity IDs to readers of `sensor.entity_notes`. Review selections after renaming or reusing IDs. |
+| Share all notes through the dashboard sensor | `false` | Publish all saved note text to sensor readers, overriding the selection. |
+| Render Jinja templates in notes | `false` | Evaluate trusted templates in note dialogs, previews and API rendering. Review existing and restored notes before enabling. |
 | Show notes on the device page | `true` | Display enabled device/device-type notes above the device information card. Empty individual device notes stay hidden (create notes via the pencil icon); enabled device-type notes remain visible when empty. |
 | Debug logging | `false` | Enable detailed logs for troubleshooting |
 | Maximum note length | `200` | Character limit for each note, from 50 to 2000 |
 
 ## Services
 
-Entity Notes exposes services for automations, scripts, and debugging.
+Every Entity Notes action called with a Home Assistant user ID requires an
+administrator. Internal calls without a user ID still work. Check which users
+can trigger automations or scripts that read, write, back up or restore notes.
 
 | Service | Purpose |
 | --- | --- |
 | `entity_notes.set_note` | Set or replace an entity note |
-| `entity_notes.get_note` | Fire an event containing one entity note |
+| `entity_notes.get_note` | Return one entity note to the caller |
 | `entity_notes.delete_note` | Delete an entity note |
-| `entity_notes.list_notes` | Fire an event containing all entity notes |
+| `entity_notes.list_notes` | Return all entity notes to the caller |
 | `entity_notes.set_device_note` | Set or replace a device note |
-| `entity_notes.get_device_note` | Fire an event containing one device note |
+| `entity_notes.get_device_note` | Return one device note to the caller |
 | `entity_notes.delete_device_note` | Delete a device note |
-| `entity_notes.list_device_notes` | Fire an event containing all device notes |
+| `entity_notes.list_device_notes` | Return all device notes to the caller |
 | `entity_notes.backup_notes` | Write a manual notes backup file |
 | `entity_notes.restore_notes` | Restore from the manual notes backup file |
 
@@ -345,31 +410,78 @@ data:
 
 ### Read Notes From Services
 
-The `get_note`, `get_device_note`, `list_notes`, and `list_device_notes` services return data by firing Home Assistant events.
+The four read actions require a direct response. In a script or automation,
+capture it with `response_variable`. Remove old steps that wait for a response
+event. For example, use this sequence to read the note for a light and make its
+text available to later steps.
 
-| Service | Response event |
+```yaml
+sequence:
+  - action: entity_notes.get_note
+    data:
+      entity_id: light.living_room
+    response_variable: result
+  - variables:
+      maintenance_note: "{{ result.note }}"
+```
+
+| Action | Response fields |
 | --- | --- |
-| `entity_notes.get_note` | `entity_notes_get_response` |
-| `entity_notes.get_device_note` | `device_notes_get_response` |
-| `entity_notes.list_notes` | `entity_notes_list_response` |
-| `entity_notes.list_device_notes` | `device_notes_list_response` |
+| `entity_notes.get_note` | `entity_id`, `note` |
+| `entity_notes.get_device_note` | `device_id`, `note` |
+| `entity_notes.list_notes` | `notes` mapping entity IDs to saved records |
+| `entity_notes.list_device_notes` | `notes` mapping device IDs to saved records |
 
-To inspect the result manually, open **Developer Tools -> Events**, listen for the response event, then call the service from **Developer Tools -> Actions**.
+List entries can be legacy strings or records with `text` and `updated_at`.
+For example, after storing a list response in `result`, read a note as follows.
+
+```jinja
+{% set entry = result.notes.get('light.living_room', '') %}
+{{ entry.text if entry is mapping else entry }}
+```
+
+For Home Assistant's services REST API, append `?return_response` to a read
+action. For example, send an authenticated `POST` to
+`/api/services/entity_notes/get_note?return_response` with the JSON body
+`{"entity_id":"light.living_room"}`. Read `service_response.note` from the result.
+Direct note endpoints below use their own response format.
+
+Entity Notes no longer fires get/list response events. The `entity_notes_updated`,
+`device_notes_updated` and `device_type_notes_updated` events include only the
+affected identifier. Automations that previously read `trigger.event.data.note`
+should use a read action with the event's entity or device ID. Shared device-type
+notes use the dedicated API below.
 
 ## REST API
 
-The REST API is used by the frontend and requires Home Assistant authentication.
+The note, configuration and preview endpoints require Home Assistant
+administrator access. The integration uses the authenticated user's name for
+templates. A client-supplied `user_name` string or `user` query parameter cannot override that identity.
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
+| `GET` | `/api/entity_notes/config` | Read editor settings and translations |
 | `GET` | `/api/entity_notes/{entity_id}` | Retrieve an entity note |
 | `POST` | `/api/entity_notes/{entity_id}` | Save an entity note |
 | `DELETE` | `/api/entity_notes/{entity_id}` | Delete an entity note |
 | `GET` | `/api/device_notes/{device_id}` | Retrieve a device note |
 | `POST` | `/api/device_notes/{device_id}` | Save a device note |
 | `DELETE` | `/api/device_notes/{device_id}` | Delete a device note |
+| `GET` | `/api/device_type_notes/{device_id}` | Read the shared note and `type_key` for a matching device |
+| `POST`, `DELETE` | `/api/device_type_notes/{device_id}?type_key={encoded_key}` | Save or delete the shared note |
+| `POST` | `/api/entity_notes/render` | Preview a note with the configured template setting |
 
-Overlong notes are rejected with HTTP 400; existing notes are preserved. Successful saves return the stored `note`, `rendered_note` and `updated_at`.
+For device endpoints, enable the corresponding **Enable device notes** or
+**Enable device-type notes** option. For shared notes, use the URL-encoded
+`type_key` from the current device's GET response. If the device type has
+changed, reload the note and check the new manufacturer and model before retrying.
+
+Overlong notes are rejected with HTTP 400 and existing notes are preserved.
+Successful saves return the stored `note`, `rendered_note` and `updated_at`.
+When template rendering is enabled, a slow template detected by Home Assistant’s
+half-second preflight or a rendered result over 8,192 characters falls back to
+the stored source. The preflight is a performance check and cannot guarantee a
+hard runtime limit. Enable rendering only for templates you trust.
 
 `POST` requests require a JSON object with an explicit string `note`. Missing,
 null or non-string notes are rejected with HTTP 400 without changing saved notes.
@@ -392,9 +504,12 @@ Notes are stored locally in Home Assistant at:
 .storage/entity_notes.notes
 ```
 
-You should treat this file as Home Assistant-managed storage and avoid editing it directly.
+Home Assistant manages the file. Avoid editing it directly. On the next
+successful save the integration requests owner-only file permissions. Existing
+copies keep their original permissions until rewritten.
 
-Notes are included in normal Home Assistant backups; no integration-specific toggle is needed. The integration also provides manual backup and restore services:
+Normal Home Assistant backups include the notes. Protect those backups and
+the separate plain JSON file used by the manual actions below.
 
 | Service | Backup file |
 | --- | --- |
@@ -403,8 +518,29 @@ Notes are included in normal Home Assistant backups; no integration-specific tog
 
 Backup and restore failures raise Home Assistant action errors, so scripts and
 Developer Tools can distinguish failure from success. Restore merges valid backup
-notes into the current collection, replacing matching IDs; it does not delete
-notes absent from the backup.
+notes into the current collection, replacing matching IDs and keeping notes
+absent from the backup. Review restored text before enabling templates or
+sharing. If sharing is already enabled, restored notes can appear immediately.
+
+### Limits and renames
+
+- New entity and device IDs can be up to 255 characters long. The separate
+  JSON key for a device type can be up to 4,096 characters.
+- The collection can hold up to 10,000 notes and 4 MiB of keys and text
+  combined, measured in UTF-8.
+- Manual imports accept files up to 32 MiB and notes up to 2,000 characters.
+  New edits still use the configured **Maximum note length**.
+- When an entity is renamed, its note moves to the new ID unless that ID
+  already has a note. In a conflict both records are kept and a warning is logged.
+  Use `entity_notes.get_note` for each ID before merging or deleting either.
+
+If older data exceeds these limits, take a full Home Assistant backup before
+reducing the collection. The manual backup action rejects data that cannot
+be imported and preserves any previous backup file.
+
+For a full rollback, restore the Home Assistant backup taken before testing.
+The manual notes file only merges notes. It cannot restore the previous version,
+settings or automations.
 
 ## Development Testing
 
@@ -414,6 +550,8 @@ For testing unreleased changes on a Home Assistant system, see [Dev Testing In H
 
 ### Notes Do Not Appear
 
+- Check that you are signed in as an administrator. For a blank dashboard card,
+  check the selected IDs under **Configure → Advanced**.
 - Restart Home Assistant after installing the integration.
 - Confirm Entity Notes is loaded in **Settings -> Devices & services**.
 - Hard-refresh the browser or clear the Home Assistant app cache.

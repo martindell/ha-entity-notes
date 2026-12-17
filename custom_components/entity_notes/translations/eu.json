@@ -40,10 +40,16 @@
               "max_note_length": "Oharraren gehieneko luzera (50-2000 karaktere)",
               "enable_device_notes": "Gaitu gailuen oharrak",
               "show_note_on_device_page": "Erakutsi oharrak gailuaren orrian",
-              "enable_device_type_notes": "Gaitu gailu-motako oharrak"
+              "enable_device_type_notes": "Gaitu gailu-motako oharrak",
+              "share_dashboard_notes": "Partekatu ohar guztiak aginte-paneleko sentsorearen bidez",
+              "dashboard_entities": "Partekatu hautatutako entitateen oharrak",
+              "enable_templates": "Prozesatu Jinja txantiloiak oharretan"
             },
             "data_description": {
-              "enable_device_type_notes": "Fabrikatzaile eta modelo bera duten gailuen artean partekatzen ditu oharrak. Aukera hau desgaitzen baduzu, ez da gordetako gailu-motako oharrik ezabatuko."
+              "enable_device_type_notes": "Fabrikatzaile eta modelo bera duten gailuen artean partekatzen ditu oharrak. Aukera hau desgaitzen baduzu, ez da gordetako gailu-motako oharrik ezabatuko.",
+              "share_dashboard_notes": "Sentsorea irakur dezakeen edonork entitateen, gailuen eta gailu-moten ohar guztiak irakur ditzake, baita ezkutukoak ere. Aukera honek beheko hautapena baliogabetzen du.",
+              "dashboard_entities": "Ohar guztiak partekatzea desgaituta dagoenean, sentsorea irakur dezakeen edonork entitate-ID hauen oharrak irakur ditzake. Utzi zerrenda hutsik guztizko kopurua soilik erakusteko.",
+              "enable_templates": "Txantiloiek Home Assistanten egoerak irakur ditzakete. Berrikusi gordetako eta leheneratutako oharrak aukera hau gaitu aurretik. Markdownek txantiloiak desgaituta ere funtzionatzen du."
             }
           }
         }
@@ -87,10 +93,16 @@
               "max_note_length": "Oharraren gehieneko luzera (50-2000 karaktere)",
               "enable_device_notes": "Gaitu gailuen oharrak",
               "show_note_on_device_page": "Erakutsi oharrak gailuaren orrian",
-              "enable_device_type_notes": "Gaitu gailu-motako oharrak"
+              "enable_device_type_notes": "Gaitu gailu-motako oharrak",
+              "share_dashboard_notes": "Partekatu ohar guztiak aginte-paneleko sentsorearen bidez",
+              "dashboard_entities": "Partekatu hautatutako entitateen oharrak",
+              "enable_templates": "Prozesatu Jinja txantiloiak oharretan"
             },
             "data_description": {
-              "enable_device_type_notes": "Fabrikatzaile eta modelo bera duten gailuen artean partekatzen ditu oharrak. Aukera hau desgaitzen baduzu, ez da gordetako gailu-motako oharrik ezabatuko."
+              "enable_device_type_notes": "Fabrikatzaile eta modelo bera duten gailuen artean partekatzen ditu oharrak. Aukera hau desgaitzen baduzu, ez da gordetako gailu-motako oharrik ezabatuko.",
+              "share_dashboard_notes": "Sentsorea irakur dezakeen edonork entitateen, gailuen eta gailu-moten ohar guztiak irakur ditzake, baita ezkutukoak ere. Aukera honek beheko hautapena baliogabetzen du.",
+              "dashboard_entities": "Ohar guztiak partekatzea desgaituta dagoenean, sentsorea irakur dezakeen edonork entitate-ID hauen oharrak irakur ditzake. Utzi zerrenda hutsik guztizko kopurua soilik erakusteko.",
+              "enable_templates": "Txantiloiek Home Assistanten egoerak irakur ditzakete. Berrikusi gordetako eta leheneratutako oharrak aukera hau gaitu aurretik. Markdownek txantiloiak desgaituta ere funtzionatzen du."
             }
           }
         }
@@ -146,10 +158,16 @@
               "max_note_length": "Oharraren gehieneko luzera (50-2000 karaktere)",
               "enable_device_notes": "Gaitu gailuen oharrak",
               "show_note_on_device_page": "Erakutsi oharrak gailuaren orrian",
-              "enable_device_type_notes": "Gaitu gailu-motako oharrak"
+              "enable_device_type_notes": "Gaitu gailu-motako oharrak",
+              "share_dashboard_notes": "Partekatu ohar guztiak aginte-paneleko sentsorearen bidez",
+              "dashboard_entities": "Partekatu hautatutako entitateen oharrak",
+              "enable_templates": "Prozesatu Jinja txantiloiak oharretan"
             },
             "data_description": {
-              "enable_device_type_notes": "Fabrikatzaile eta modelo bera duten gailuen artean partekatzen ditu oharrak. Aukera hau desgaitzen baduzu, ez da gordetako gailu-motako oharrik ezabatuko."
+              "enable_device_type_notes": "Fabrikatzaile eta modelo bera duten gailuen artean partekatzen ditu oharrak. Aukera hau desgaitzen baduzu, ez da gordetako gailu-motako oharrik ezabatuko.",
+              "share_dashboard_notes": "Sentsorea irakur dezakeen edonork entitateen, gailuen eta gailu-moten ohar guztiak irakur ditzake, baita ezkutukoak ere. Aukera honek beheko hautapena baliogabetzen du.",
+              "dashboard_entities": "Ohar guztiak partekatzea desgaituta dagoenean, sentsorea irakur dezakeen edonork entitate-ID hauen oharrak irakur ditzake. Utzi zerrenda hutsik guztizko kopurua soilik erakusteko.",
+              "enable_templates": "Txantiloiek Home Assistanten egoerak irakur ditzakete. Berrikusi gordetako eta leheneratutako oharrak aukera hau gaitu aurretik. Markdownek txantiloiak desgaituta ere funtzionatzen du."
             }
           }
         }

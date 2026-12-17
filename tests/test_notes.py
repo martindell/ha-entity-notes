@@ -25,9 +25,11 @@ validation_spec = importlib.util.spec_from_file_location('validation', ROOT / 'v
 validation = importlib.util.module_from_spec(validation_spec)
 validation_spec.loader.exec_module(validation)
 TREE = ast.parse((ROOT / '__init__.py').read_text())
-ENV = {'HomeAssistant': object, 'deepcopy': deepcopy, 'time': time,
+ENV = {'HomeAssistant': object, 'SupportsResponse': NS(ONLY='only', NONE='none'), 'deepcopy': deepcopy, 'time': time,
        'logging': logging, '_DEBUG_PREVIOUS_LEVEL': None,
        '_LOGGER': logging.getLogger('tests'), 'validate_notes': storage.validate_notes,
+       'read_backup': storage.read_backup,
+       'validate_collection_update': validation.validate_collection_update,
        'atomic_write_json': storage.atomic_write_json, 'json': json, 'vol': vol,
        'HomeAssistantError': RuntimeError, 'ServiceValidationError': ValueError,
        'validate_target': validation.validate_target,
@@ -115,7 +117,7 @@ class PersistenceTests(unittest.IsolatedAsyncioTestCase):
             self.hass.async_add_executor_job = executor
             await ENV['async_register_services'](self.hass)
             with self.assertRaisesRegex(RuntimeError, 'Failed to restore'):
-                await services['restore_notes'](NS(data={}))
+                await services['restore_notes'](NS(data={}, context=NS(user_id=None)))
             self.assertEqual(self.data['entity_notes'], {'sensor.test': 'original'})
             self.assertIsNone(self.store.saved)
 

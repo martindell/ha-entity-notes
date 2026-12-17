@@ -1,6 +1,6 @@
 set_note:
   name: Set Note
-  description: Set a note for an entity
+  description: Set or clear an entity note. Home Assistant can record action inputs.
   fields:
     entity_id:
       name: Entity ID
@@ -17,8 +17,8 @@ set_note:
           multiline: true
 
 get_note:
-  name: Get Note  
-  description: Get the note for an entity
+  name: Get Note
+  description: Return the entity ID and note directly. Scripts must supply response_variable.
   fields:
     entity_id:
       name: Entity ID
@@ -40,19 +40,19 @@ delete_note:
 
 list_notes:
   name: List Notes
-  description: List all stored notes
+  description: Return all entity notes directly. Scripts must supply response_variable.
 
 backup_notes:
   name: Backup Notes
-  description: Backup all notes to a JSON file
+  description: Back up all notes to a JSON file, replacing the previous manual backup.
 
 restore_notes:
   name: Restore Notes
-  description: Restore notes from a backup JSON file
+  description: Merge the manual backup into the current collection, replacing notes with matching IDs.
 
 set_device_note:
   name: Set Device Note
-  description: Set a note for a device
+  description: Set or clear a device note. Home Assistant can record action inputs.
   fields:
     device_id:
       name: Device ID
@@ -70,7 +70,7 @@ set_device_note:
 
 get_device_note:
   name: Get Device Note
-  description: Get the note for a device
+  description: Return the device ID and note directly. Scripts must supply response_variable.
   fields:
     device_id:
       name: Device ID
@@ -92,4 +92,4 @@ delete_device_note:
 
 list_device_notes:
   name: List Device Notes
-  description: List all stored device notes
+  description: Return all device notes directly. Scripts must supply response_variable.

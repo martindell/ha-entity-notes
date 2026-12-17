@@ -1,13 +1,88 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
-let source=fs.readFileSync('custom_components/entity_notes/entity-notes.js','utf8').replace(/\{\{[A-Z_]+\}\}/g,'false');
-new vm.Script(source);console.log('PASS: frontend parses after configuration substitution');
+let source=fs.readFileSync('custom_components/entity_notes/entity-notes.js','utf8');
+new vm.Script(source);console.log('PASS: public frontend parses without configuration substitution');
 source=source.slice(0,source.indexOf('// Register the custom element'))+'\nglobalThis.Card = EntityNotesCard;';
-const ctx={console,window:{location:{origin:'https://ha.local'},dispatchEvent(e){(this._events=this._events||[]).push(e);},addEventListener(){},removeEventListener(){}},CustomEvent:class{constructor(type,opts){this.type=type;this.detail=opts&&opts.detail;}},document:{querySelector:()=>null},HTMLElement:class{attachShadow(){this.shadowRoot={}}},setTimeout:()=>0,Event:class{},alert:()=>{}};vm.createContext(ctx);vm.runInContext(source,ctx);
+const ctx={console,URL,window:{location:{origin:'https://ha.local'},dispatchEvent(e){(this._events=this._events||[]).push(e);},addEventListener(){},removeEventListener(){}},CustomEvent:class{constructor(type,opts){this.type=type;this.detail=opts&&opts.detail;}},document:{querySelector:()=>null},HTMLElement:class{attachShadow(){this.shadowRoot={}}},setTimeout:()=>0,Event:class{},alert:()=>{}};vm.createContext(ctx);vm.runInContext(source,ctx);
 function card(){const c=new ctx.Card();c.noteLoaded=true;const els={};c.shadowRoot.querySelector=s=>els[s]??=({value:'',innerHTML:'',style:{},classList:{add(){},remove(){},contains(){return false},toggle(){}},focus(){},addEventListener(){},removeEventListener(){},appendChild(){},getBoundingClientRect(){return{top:0,height:0}},setAttribute(){},closest(){return null}});c.getAttribute=n=>n==='entity-id'?'sensor.test':null;for(const n of ['updateTimestampDisplay','updateCharCount','updateButtonVisibility','updateEditControlsVisibility','updateCharCountVisibility','updateUndoRedoButtons','autoResize'])c[n]=()=>{};return c;}
 (async()=>{
+// The public module may run before HA has populated the current user. Only
+// successful, authenticated settings requests may start the dialog observer.
+for (const role of ['member', 'denied', 'admin']) {
+    const script = fs.readFileSync('custom_components/entity_notes/entity-notes.js', 'utf8');
+    const requests = [];
+    const root = {querySelectorAll: () => []};
+    const ha = {shadowRoot:root, hass:{
+        user: {is_admin: role !== 'member'},
+        callApi: async (method, path) => {
+            requests.push([method,path]);
+            if (role === 'denied') throw {status_code:403};
+            return {excludedEntities:['sensor.sample'], debug:false};
+        }
+    }};
+    const page = {window:{addEventListener(){}}, console:{log(){}, warn(){}},
+        document:{readyState:'complete',querySelector: () => ha},
+        HTMLElement:class{}, customElements:{get:()=>null,define(){}},
+        setTimeout(){},setInterval(){}, MutationObserver:class{observe(){}}};
+    vm.runInNewContext(script, page);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepStrictEqual(requests,role === 'member' ? [] : [['GET','entity_notes/config']]);
+    assert.equal(Boolean(page.window.entityNotes.observer),role === 'admin');
+    assert.equal(page.window.entityNotes.excludedEntities.length,role === 'admin' ? 1 : 0);
+}
+console.log('PASS: editor starts only after an admin settings request succeeds');
+{
+    const note = card();
+    const lines = [];
+    const originalConsole = ctx.console;
+    ctx.console = {log: line => lines.push(line)};
+    ctx.window.entityNotes.debug = true;
+    const requests = [];
+    note.authenticatedFetch = async (url, options) => {
+        requests.push([url, options?.body]);
+        return {ok:true, json:async()=>({note:'Private test message'})};
+    };
+    await note.loadNote();
+    await note.saveNote();
+    assert.deepStrictEqual(requests, [
+        ['/api/entity_notes/sensor.test', undefined],
+        ['/api/entity_notes/sensor.test', JSON.stringify({note:'Private test message'})]
+    ]);
+    assert(lines.length > 0 && !lines.join(' ').includes('Private test message'));
+    ctx.console = originalConsole;
+    ctx.window.entityNotes.debug = false;
+    ctx.window._events = [];
+}
+console.log('PASS: request URLs omit user names and debug logs omit the draft');
+{
+    const note = card();
+    note.shadowRoot.querySelector('.entity-notes-textarea').value = '{{ user }}';
+    let scheduled = false;
+    const previous = ctx.setTimeout;
+    ctx.setTimeout = () => {scheduled = true;};
+    note.updateLivePreview();
+    ctx.setTimeout = previous;
+    assert.equal(scheduled, false);
+    assert.equal(note.shadowRoot.querySelector('.entity-notes-live-preview').innerHTML, '{{ user }}');
+}
+console.log('PASS: disabled templates preview locally as text');
 let c=card();c.shadowRoot.querySelector('.entity-notes-textarea').value='saved A';c.initialState='saved A';c.renderedNote='saved A';c.switchToEditMode();c.shadowRoot.querySelector('.entity-notes-textarea').value='unsaved B';c.switchToViewMode();c.switchToEditMode();c.switchToViewMode();assert.equal(c.shadowRoot.querySelector('.entity-notes-view').innerHTML,'unsaved B');assert.equal(c.initialState,'saved A');console.log('PASS: repeated edit/blur preserves draft rendering and saved baseline');
 c=card();ctx.window.entityNotes.hideMarkdownPlaceholder=true;ctx.window.entityNotes.emptyNotePlaceholder='Use "notes" <here>';c.render();assert(!c.shadowRoot.innerHTML.includes('placeholder="Use'));assert.equal(c.shadowRoot.querySelector('.entity-notes-textarea').placeholder,'Use "notes" <here>');assert(c.shadowRoot.innerHTML.includes(':host([context="device-page"]) .entity-notes-container'));assert(c.shadowRoot.innerHTML.includes(':host([context="device-page"]) .entity-notes-view'));console.log('PASS: custom placeholder assigned as text');
-for(const x of ['<img src=x onerror=alert(1)>','[x](javascript:alert(1))']){const out=c.renderMarkdown(x);assert(!out.includes('<img'));assert(!out.includes('href="javascript:'));}console.log('PASS: note HTML and unsafe links escaped');
+assert.equal(c.renderMarkdown('<img src=x onerror=alert(1)>'), '&lt;img src=x onerror=alert(1)&gt;');
+for (const url of ['javascript:alert(1)', 'JaVaScRiPt:alert(1)', 'data:text/html,test', 'file:///test']) {
+    assert.equal(c.renderMarkdown('[<label>](' + url + ')'), '&lt;label&gt;');
+}
+for (const url of ['https://example.org/a_(b)/c(d)', 'http://example.org', 'mailto:info@example.org', '/lovelace/home']) {
+    assert.equal(c.renderMarkdown('[Label](' + url + ')'),
+        '<a href="' + url + '" target="_blank" rel="noopener noreferrer">Label</a>');
+}
+assert.equal(c.renderMarkdown('[A & B](https://example.org/?a=1&b="2")'),
+    '<a href="https://example.org/?a=1&amp;b=&quot;2&quot;" target="_blank" rel="noopener noreferrer">A &amp; B</a>');
+console.log('PASS: note HTML and links are escaped and protocol checks allow only supported links');
+// Bound the test itself so a regression cannot hang the test runner.
+ctx.partialLink = '[Manual](/docs/manual'.padEnd(2000, 'a');
+assert.equal(vm.runInContext('new Card().renderMarkdown(partialLink)', ctx, { timeout: 1000 }), ctx.partialLink);
+delete ctx.partialLink;
+console.log('PASS: unfinished Markdown link renders as text within the time limit');
 c=card();c.shadowRoot.querySelector('.entity-notes-textarea').value='draft';c.authenticatedFetch=async()=>({ok:true,json:async()=>({note:'canonical',rendered_note:'canonical',updated_at:123})});await c.saveNote();assert.equal(c.initialState,'canonical');assert.equal(c.shadowRoot.querySelector('.entity-notes-textarea').value,'canonical');console.log('PASS: save uses canonical server text');
 c=card();c.initialState='original';c.shadowRoot.querySelector('.entity-notes-textarea').value='oversized';let message;ctx.alert=s=>message=s;c.authenticatedFetch=async()=>({ok:false,status:400,json:async()=>({error:'Note exceeds maximum length'})});await c.saveNote();assert.equal(c.initialState,'original');assert.equal(c.shadowRoot.querySelector('.entity-notes-textarea').value,'oversized');assert.equal(message,'Note exceeds maximum length');console.log('PASS: rejected save preserves draft and displays validation message');
 c=card();c.initialState='original';c.renderedNote='original';ctx.window.entityNotes.confirmDelete=false;c.authenticatedFetch=async()=>({ok:true});await c.deleteNote();assert.equal(c.initialState,'');assert.equal(c.renderedNote,'');console.log('PASS: delete clears cached saved state');
@@ -80,7 +155,7 @@ console.log('PASS: standard and legacy strikethrough render safely; toolbar uses
 // An empty rendered template is a valid result, distinct from a missing result.
 c=card();c.authenticatedFetch=async()=>({ok:true,json:async()=>({note:"{{ '' }}",rendered_note:'',updated_at:123})});await c.loadNote();assert.equal(c.renderedNote,'');assert.equal(c.shadowRoot.querySelector('.entity-notes-view').innerHTML,'');c.switchToEditMode();c.switchToViewMode();assert.equal(c.shadowRoot.querySelector('.entity-notes-view').innerHTML,'');c.updateLivePreview();assert.equal(c.shadowRoot.querySelector('.entity-notes-live-preview').innerHTML,'');console.log('PASS: empty template stays empty on load, edit/blur and cached preview');
 c=card();c.shadowRoot.querySelector('.entity-notes-textarea').value="{{ '' }}";c.authenticatedFetch=async()=>({ok:true,json:async()=>({note:"{{ '' }}",rendered_note:'',updated_at:123})});await c.saveNote();assert.equal(c.shadowRoot.querySelector('.entity-notes-view').innerHTML,'');console.log('PASS: saved empty template does not show source');
-c=card();c.shadowRoot.querySelector('.entity-notes-textarea').value="{{ '' }}";let previewCallback;ctx.setTimeout=fn=>{previewCallback=fn;return 1;};c.authenticatedFetch=async()=>({ok:true,json:async()=>({rendered_note:''})});c.updateLivePreview();await previewCallback();assert.equal(c.shadowRoot.querySelector('.entity-notes-live-preview').innerHTML,'');ctx.setTimeout=()=>0;console.log('PASS: live preview accepts empty server rendering');
+c=card();c.shadowRoot.querySelector('.entity-notes-textarea').value="{{ '' }}";let previewCallback;ctx.window.entityNotes.enableTemplates=true;ctx.setTimeout=fn=>{previewCallback=fn;return 1;};c.authenticatedFetch=async()=>({ok:true,json:async()=>({rendered_note:''})});c.updateLivePreview();await previewCallback();assert.equal(c.shadowRoot.querySelector('.entity-notes-live-preview').innerHTML,'');ctx.setTimeout=()=>0;console.log('PASS: live preview accepts empty server rendering');
 c=card();c.updatedAt=123;c.hasExistingNote=true;c.initialState='old';c.shadowRoot.querySelector('.entity-notes-textarea').value='';c.authenticatedFetch=async()=>({ok:true,json:async()=>({note:'',rendered_note:'',updated_at:null})});await c.saveNote();assert.equal(c.updatedAt,null);assert.equal(c.initialState,'');assert.equal(c.hasExistingNote,false);console.log('PASS: clearing through Save removes timestamp');
 
 // Keep promises pending to reproduce slow responses deterministically.
@@ -170,7 +245,7 @@ assert.equal(ctx.window._events[0].type,'entity-notes-changed');
 console.log('PASS: deleting a note broadcasts a change event');
 
 // --- Device page injection ---
-const dpSource=fs.readFileSync('custom_components/entity_notes/entity-notes.js','utf8').replace(/\{\{[A-Z_]+\}\}/g,'false');
+const dpSource=fs.readFileSync('custom_components/entity_notes/entity-notes.js','utf8');
 const dpSlice=dpSource.slice(0,dpSource.indexOf('function setupDialogObserver'))+'\nglobalThis.DevicePage={findDevicePage,findDevicePageAnchor,injectNotesIntoDevicePage,watchDevicePage};';
 const ctx2={console,window:{location:{origin:'https://ha.local'},entityNotes:{debug:false,maxNoteLength:200,enableDeviceNotes:true,showNoteOnDevicePage:true,translations:{}}},
  document:{querySelector:selector=>selector==='home-assistant'?ctx2.ha:null,createElement:tag=>({tagName:tag.toUpperCase(),attributes:{},setAttribute(k,v){this.attributes[k]=v;},removed:false,remove(){this.removed=true;},loadNote(){}})},
@@ -178,6 +253,42 @@ const ctx2={console,window:{location:{origin:'https://ha.local'},entityNotes:{de
  MutationObserver:class{constructor(callback){this.callback=callback;this.observed=null;}observe(root){this.observed=root;}}};
 vm.createContext(ctx2);vm.runInContext(dpSlice,ctx2);
 const DP=ctx2.DevicePage;
+// A connected custom element gets its lifecycle callbacks synchronously when
+// moved. Model the device page's initial parking and restoration after load.
+{
+    ctx.findDevicePageAnchor = DP.findDevicePageAnchor;
+    const deviceCard = pageCard();
+    const parent = deviceCard.parentNode;
+    const info = {parentElement: parent};
+    deviceCard._entityNotesPage = {querySelector: selector => selector === 'ha-device-info-card' ? info : null};
+    deviceCard.getAttribute = name => ({context:'device-page', type:'device', 'device-id':'device1'})[name] || null;
+    let moves = 0;
+    parent.appendChild = node => {
+        parent.lastElementChild = node;
+        node.nextSibling = null;
+        node.disconnectedCallback();
+        node.connectedCallback();
+    };
+    parent.insertBefore = (node, before) => {
+        assert.equal(++moves, 1, 'restoration re-entered insertBefore');
+        assert.equal(before, info);
+        parent.lastElementChild = info;
+        node.nextSibling = info;
+        node.disconnectedCallback();
+        node.connectedCallback();
+    };
+    deviceCard.connectedCallback();
+    assert.equal(deviceCard.style.display, 'none');
+    deviceCard.authenticatedFetch = async () => ({ok:true, json:async () => ({note:'Kitchen'})});
+    await deviceCard.loadNote();
+    assert.equal(moves, 1);
+    assert.equal(deviceCard.nextSibling, info);
+    assert.equal(deviceCard.style.display, '');
+    assert.equal(deviceCard.shadowRoot.querySelector('.entity-notes-view').innerHTML, 'Kitchen');
+    deviceCard.disconnectedCallback();
+    delete ctx.findDevicePageAnchor;
+}
+console.log('PASS: restoring the positioned device card reconnects once and preserves the note');
 // More Info dialogs are reused; an excluded entity must remove the old card,
 // and an ordinary entity must regain its editor after switching back.
 const content={card:null,querySelector(s){return s==='entity-notes-card'?this.card:null;},appendChild(el){this.card=el;}};
@@ -401,7 +512,7 @@ console.log('PASS: shared notes keep empty individual cards hidden, saved notes 
 c=card();c.getAttribute=n=>n==='type'?'device_type':n==='device-id'?'device1':n==='context'?'device-page':null;
 c.updateNoteHeading();
 assert.equal(c.shadowRoot.querySelector('.entity-notes-title').textContent,'device_type_notes');
-c.authenticatedFetch=async url=>{assert(url.startsWith('/api/device_type_notes/device1?'));return {ok:true,json:async()=>({note:'Shared',type_key:'["acme","switch"]',manufacturer:'<b>Acme</b>',model:'Switch',device_count:30})}};
+c.authenticatedFetch=async url=>{assert.equal(url,'/api/device_type_notes/device1');return {ok:true,json:async()=>({note:'Shared',type_key:'["acme","switch"]',manufacturer:'<b>Acme</b>',model:'Switch',device_count:30})}};
 await c.loadNote();assert.equal(c.typeKey,'["acme","switch"]');assert.equal(c.initialState,'Shared');
 let sharedUrl;
 c.authenticatedFetch=async url=>{sharedUrl=url;return {ok:true,json:async()=>({note:'Shared'})}};

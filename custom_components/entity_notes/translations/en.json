@@ -40,10 +40,16 @@
               "max_note_length": "Maximum note length (50-2000 characters)",
               "enable_device_notes": "Enable device notes",
               "show_note_on_device_page": "Show notes on the device page",
-              "enable_device_type_notes": "Enable device-type notes"
+              "enable_device_type_notes": "Enable device-type notes",
+              "share_dashboard_notes": "Share all notes through the dashboard sensor",
+              "dashboard_entities": "Share notes for selected entities",
+              "enable_templates": "Render Jinja templates in notes"
             },
             "data_description": {
-              "enable_device_type_notes": "Share notes across devices with the same manufacturer and model. Disabling this will not delete any saved device-type notes."
+              "enable_device_type_notes": "Share notes across devices with the same manufacturer and model. Disabling this will not delete any saved device-type notes.",
+              "share_dashboard_notes": "Anyone who can read the sensor can read every entity, device and device-type note, including hidden notes. This overrides the selection below.",
+              "dashboard_entities": "When sharing all notes is off, anyone who can read the sensor can read notes for these entity IDs. Leave the list empty to show only the total count.",
+              "enable_templates": "Templates can read Home Assistant state. Review saved and restored notes before enabling this option. Markdown works even when templates are off."
             }
           }
         }
@@ -87,10 +93,16 @@
               "max_note_length": "Maximum note length (50-2000 characters)",
               "enable_device_notes": "Enable device notes",
               "show_note_on_device_page": "Show notes on the device page",
-              "enable_device_type_notes": "Enable device-type notes"
+              "enable_device_type_notes": "Enable device-type notes",
+              "share_dashboard_notes": "Share all notes through the dashboard sensor",
+              "dashboard_entities": "Share notes for selected entities",
+              "enable_templates": "Render Jinja templates in notes"
             },
             "data_description": {
-              "enable_device_type_notes": "Share notes across devices with the same manufacturer and model. Disabling this will not delete any saved device-type notes."
+              "enable_device_type_notes": "Share notes across devices with the same manufacturer and model. Disabling this will not delete any saved device-type notes.",
+              "share_dashboard_notes": "Anyone who can read the sensor can read every entity, device and device-type note, including hidden notes. This overrides the selection below.",
+              "dashboard_entities": "When sharing all notes is off, anyone who can read the sensor can read notes for these entity IDs. Leave the list empty to show only the total count.",
+              "enable_templates": "Templates can read Home Assistant state. Review saved and restored notes before enabling this option. Markdown works even when templates are off."
             }
           }
         }
@@ -146,10 +158,16 @@
               "max_note_length": "Maximum note length (50-2000 characters)",
               "enable_device_notes": "Enable device notes",
               "show_note_on_device_page": "Show notes on the device page",
-              "enable_device_type_notes": "Enable device-type notes"
+              "enable_device_type_notes": "Enable device-type notes",
+              "share_dashboard_notes": "Share all notes through the dashboard sensor",
+              "dashboard_entities": "Share notes for selected entities",
+              "enable_templates": "Render Jinja templates in notes"
             },
             "data_description": {
-              "enable_device_type_notes": "Share notes across devices with the same manufacturer and model. Disabling this will not delete any saved device-type notes."
+              "enable_device_type_notes": "Share notes across devices with the same manufacturer and model. Disabling this will not delete any saved device-type notes.",
+              "share_dashboard_notes": "Anyone who can read the sensor can read every entity, device and device-type note, including hidden notes. This overrides the selection below.",
+              "dashboard_entities": "When sharing all notes is off, anyone who can read the sensor can read notes for these entity IDs. Leave the list empty to show only the total count.",
+              "enable_templates": "Templates can read Home Assistant state. Review saved and restored notes before enabling this option. Markdown works even when templates are off."
             }
           }
         }

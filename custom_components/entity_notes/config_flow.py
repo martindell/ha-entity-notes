@@ -24,6 +24,9 @@ from .const import (
     DEFAULT_ENABLE_DEVICE_TYPE_NOTES,
     CONF_ENABLE_DEVICE_NOTES,
     CONF_SHOW_NOTE_ON_DEVICE_PAGE,
+    CONF_SHARE_DASHBOARD_NOTES,
+    CONF_DASHBOARD_ENTITIES,
+    CONF_ENABLE_TEMPLATES,
     CONF_HIDE_MARKDOWN_TOOLBAR,
     CONF_SHOW_MARKDOWN_TOOLBAR,
     CONF_HIDE_MARKDOWN_PLACEHOLDER,
@@ -43,6 +46,9 @@ from .const import (
     DEFAULT_DELETE_NOTES_WITH_DEVICE,
     DEFAULT_ENABLE_DEVICE_NOTES,
     DEFAULT_SHOW_NOTE_ON_DEVICE_PAGE,
+    DEFAULT_SHARE_DASHBOARD_NOTES,
+    DEFAULT_DASHBOARD_ENTITIES,
+    DEFAULT_ENABLE_TEMPLATES,
     DEFAULT_HIDE_MARKDOWN_TOOLBAR,
     DEFAULT_SHOW_MARKDOWN_TOOLBAR,
     DEFAULT_HIDE_MARKDOWN_PLACEHOLDER,
@@ -87,6 +93,10 @@ SECTION_CONFIG = [
         (CONF_ENABLE_DEVICE_NOTES, DEFAULT_ENABLE_DEVICE_NOTES, bool),
         (CONF_ENABLE_DEVICE_TYPE_NOTES, DEFAULT_ENABLE_DEVICE_TYPE_NOTES, bool),
         (CONF_SHOW_NOTE_ON_DEVICE_PAGE, DEFAULT_SHOW_NOTE_ON_DEVICE_PAGE, bool),
+        (CONF_SHARE_DASHBOARD_NOTES, DEFAULT_SHARE_DASHBOARD_NOTES, bool),
+        (CONF_DASHBOARD_ENTITIES, DEFAULT_DASHBOARD_ENTITIES,
+         selector.EntitySelector(selector.EntitySelectorConfig(multiple=True))),
+        (CONF_ENABLE_TEMPLATES, DEFAULT_ENABLE_TEMPLATES, bool),
         (CONF_DEBUG_LOGGING, DEFAULT_DEBUG_LOGGING, bool),
         (CONF_MAX_NOTE_LENGTH, DEFAULT_MAX_NOTE_LENGTH, vol.All(int, vol.Range(min=50, max=2000))),
     ]),
@@ -110,21 +120,17 @@ def build_options_schema(current_options: dict[str, Any] | None = None) -> vol.S
     for section_key, opts in SECTION_CONFIG:
         section_options = {}
         for key, default, validator in opts:
-            schema_key = vol.Optional(key, default=option_default(key, default, current_options))
-            if key == CONF_EMPTY_NOTE_PLACEHOLDER:
-                schema_key = vol.Optional(
-                    key,
-                    description={
-                        "suggested_value": option_default(key, default, current_options)
-                    },
-                )
-            elif key == CONF_EXCLUDED_ENTITY_PATTERNS:
-                schema_key = vol.Optional(
-                    key,
-                    description={
-                        "suggested_value": option_default(key, default, current_options)
-                    },
-                )
+            value = option_default(key, default, current_options)
+            # HA may omit an optional field when the last value is cleared.
+            # Never restore a removed dashboard selection via a schema default.
+            if key in (
+                CONF_EMPTY_NOTE_PLACEHOLDER,
+                CONF_EXCLUDED_ENTITY_PATTERNS,
+                CONF_DASHBOARD_ENTITIES,
+            ):
+                schema_key = vol.Optional(key, description={"suggested_value": value})
+            else:
+                schema_key = vol.Optional(key, default=value)
             section_options[schema_key] = validator
         section_schema = vol.Schema(section_options)
         schema_dict[vol.Required(section_key)] = section(section_schema, {"collapsed": True})

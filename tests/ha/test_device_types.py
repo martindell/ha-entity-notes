@@ -8,6 +8,7 @@ import unittest
 from unittest.mock import AsyncMock, patch
 
 from aiohttp import web
+from homeassistant.components.http import KEY_HASS
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.storage import Store
 from homeassistant.exceptions import HomeAssistantError
@@ -51,11 +52,11 @@ class DeviceTypeTests(unittest.IsolatedAsyncioTestCase):
 
     def request(self, method='GET', note='Hold button for 5 seconds', key=None):
         class Request(dict):
-            app = {'hass': self.hass}
+            app = {KEY_HASS: self.hass}
             query = {} if key is None else {'type_key': key}
             async def json(self):
                 return {'note': note}
-        request = Request()
+        request = Request(hass_user=SimpleNamespace(is_admin=True, name="Admin"))
         request.method = method
         return request
 
@@ -123,6 +124,7 @@ class DeviceTypeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await self.get('one'))['note'], '')
 
     async def test_shared_template_uses_viewed_device_context(self):
+        self.hass.data['entity_notes']['config']['enable_templates'] = True
         await self.save(note='Device {{ device_id }}')
         self.assertEqual((await self.get('one'))['rendered_note'], 'Device one')
         self.assertEqual((await self.get('two'))['rendered_note'], 'Device two')

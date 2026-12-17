@@ -4,28 +4,32 @@ from copy import deepcopy
 import logging
 import voluptuous as vol
 import time
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, SupportsResponse
 from homeassistant.const import Platform
-from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError, Unauthorized, UnknownUser
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.helpers.typing import ConfigType
-from homeassistant.components.http import HomeAssistantView
+from homeassistant.components.http import HomeAssistantView, KEY_HASS, KEY_HASS_USER
 from homeassistant.helpers.storage import Store
-from homeassistant.components.frontend import add_extra_js_url
+from homeassistant.components.frontend import DATA_EXTRA_MODULE_URL, add_extra_js_url, remove_extra_js_url
 from aiohttp import web
 import json
-import os
 from pathlib import Path
 
-from .storage_utils import atomic_write_json, validate_notes
-from .validation import validate_target, validate_note_payload
+from .storage_utils import atomic_write_json, read_backup, validate_notes
+from .validation import validate_collection_update, validate_target, validate_note_payload
 
 from .const import (
     DOMAIN,
     EVENT_STORAGE_UPDATED,
     STORAGE_VERSION,
     STORAGE_KEY,
-    MAX_NOTE_LENGTH,
+    CONF_SHARE_DASHBOARD_NOTES,
+    CONF_DASHBOARD_ENTITIES,
+    CONF_ENABLE_TEMPLATES,
+    DEFAULT_SHARE_DASHBOARD_NOTES,
+    DEFAULT_DASHBOARD_ENTITIES,
+    DEFAULT_ENABLE_TEMPLATES,
     CONF_DEBUG_LOGGING,
     CONF_MAX_NOTE_LENGTH,
     CONF_HIDE_BUTTONS_WHEN_EMPTY,
@@ -83,6 +87,8 @@ from .const import (
 )
 
 _LOGGER = logging.getLogger(__name__)
+_HTTP_VIEWS = f"{DOMAIN}_registered_views"
+_JS_URL = "/api/entity_notes/entity-notes.js"
 _DEBUG_PREVIOUS_LEVEL = None
 
 
@@ -112,17 +118,11 @@ NOTE_TARGETS = {
         "store_key": "entity_notes",
         "id_field": "entity_id",
         "event": EVENT_NOTES_UPDATED,
-        "get_response_event": "entity_notes_get_response",
-        "list_response_event": "entity_notes_list_response",
-        "set_service": "set_note",
     },
     "device": {
         "store_key": "device_notes",
         "id_field": "device_id",
         "event": EVENT_DEVICE_NOTES_UPDATED,
-        "get_response_event": "device_notes_get_response",
-        "list_response_event": "device_notes_list_response",
-        "set_service": "set_device_note",
     },
 }
 
@@ -270,7 +270,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
         # Initialize storage (migrating v2 through the Store when needed)
         _LOGGER.debug("Initializing storage")
-        store = EntityNotesStore(hass, STORAGE_VERSION, STORAGE_KEY)
+        store = EntityNotesStore(hass, STORAGE_VERSION, STORAGE_KEY, private=True)
 
         # Load existing notes
         try:
@@ -329,34 +329,30 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 CONF_HIDE_LAST_MODIFIED: hide_last_modified,
                 CONF_EXCLUDED_ENTITIES: excluded_entities,
                 CONF_EXCLUDED_ENTITY_PATTERNS: excluded_entity_patterns,
+                CONF_SHARE_DASHBOARD_NOTES: options.get(
+                    CONF_SHARE_DASHBOARD_NOTES, DEFAULT_SHARE_DASHBOARD_NOTES
+                ),
+                CONF_DASHBOARD_ENTITIES: options.get(
+                    CONF_DASHBOARD_ENTITIES, DEFAULT_DASHBOARD_ENTITIES
+                ),
+                CONF_ENABLE_TEMPLATES: options.get(CONF_ENABLE_TEMPLATES, DEFAULT_ENABLE_TEMPLATES),
             },
             "entry_id": entry.entry_id,
             "entity_listener_remove": None,  # Will store the entity event listener removal callable
             "device_listener_remove": None,  # Will store the device event listener removal callable
         }
 
-        # Register the API views
-        hass.http.register_view(EntityNotesView())
-        _LOGGER.debug("EntityNotesView registered")
-
-        if enable_device_notes:
-            hass.http.register_view(DeviceNotesView())
-            _LOGGER.debug("DeviceNotesView registered")
-
-        hass.http.register_view(DeviceTypeNotesView())
-
-        # Register the render view for Live Preview
-        hass.http.register_view(EntityNotesRenderView())
-        _LOGGER.debug("EntityNotesRenderView registered")
-
-        # Register the JavaScript file serving view
-        hass.http.register_view(EntityNotesJSView())
-        _LOGGER.debug("EntityNotesJSView registered")
-
-        # Add JavaScript to frontend - SINGLE STATIC URL (no cache busting to prevent multiple versions)
-        js_url = "/api/entity_notes/entity-notes.js"
-        add_extra_js_url(hass, js_url)
-        _LOGGER.debug("Frontend resource registered: %s", js_url)
+        # HA keeps the router for the life of the server, across entry reloads.
+        # Register static paths before the parameterised entity path.
+        views = hass.data.setdefault(_HTTP_VIEWS, set())
+        for view in (EntityNotesJSView, EntityNotesConfigView, EntityNotesRenderView,
+                     EntityNotesView, DeviceNotesView, DeviceTypeNotesView):
+            if view.name not in views:
+                hass.http.register_view(view())
+                views.add(view.name)
+        if DATA_EXTRA_MODULE_URL in hass.data:
+            add_extra_js_url(hass, _JS_URL)
+            hass.data[DOMAIN]["frontend_registered"] = True
 
         # Register services
         await async_register_services(hass)
@@ -371,11 +367,28 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 await _delete_note(hass, "entity", entity_id)
             elif event.data.get("action") == "update":
                 old_id = event.data.get("changes", {}).get("entity_id")
-                if old_id and entity_id:
+                if old_id and entity_id and old_id != entity_id:
                     def rename(notes):
-                        if old_id in notes["entity_notes"]:
-                            notes["entity_notes"][entity_id] = notes["entity_notes"].pop(old_id)
-                    await _update_notes(hass, rename)
+                        entities = notes["entity_notes"]
+                        if old_id not in entities:
+                            return
+                        if entity_id in entities:
+                            _LOGGER.warning(
+                                "Note conflict after renaming %s to %s. Both notes were kept "
+                                "under their original IDs. Use entity_notes.get_note to "
+                                "review both before resolving the conflict",
+                                old_id, entity_id,
+                            )
+                            return
+                        entities[entity_id] = entities.pop(old_id)
+
+                    try:
+                        await _update_notes(hass, rename)
+                    except ValueError as error:
+                        _LOGGER.warning(
+                            "Could not move note to %s. Original kept at %s. %s",
+                            entity_id, old_id, error,
+                        )
 
         hass.data[DOMAIN]["entity_listener_remove"] = hass.bus.async_listen(
             er.EVENT_ENTITY_REGISTRY_UPDATED, entity_registry_listener
@@ -457,7 +470,8 @@ async def _async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
             if hass.services.has_service(DOMAIN, service):
                 hass.services.async_remove(DOMAIN, service)
 
-        # Clean up data
+        if hass.data.get(DOMAIN, {}).get("frontend_registered"):
+            remove_extra_js_url(hass, _JS_URL)
         hass.data.pop(DOMAIN, None)
 
         _LOGGER.info("Entity Notes integration unloaded successfully")
@@ -504,31 +518,41 @@ async def _update_notes(hass: HomeAssistant, mutate):
         result = mutate(proposed)
         if proposed == {key: data.get(key, {}) for key in NOTE_STORE_KEYS}:
             return result
+        validate_collection_update(data, proposed)
         await data["store"].async_save(proposed)
         data.update(proposed)
         hass.bus.async_fire(EVENT_STORAGE_UPDATED)
         return result
 
 
-def _render_note(hass: HomeAssistant, note_type, item_id, note, user_name):
-    """Render a note as a Home Assistant template."""
-    rendered_note = note
-    if not note:
-        return rendered_note
+async def _render_note(hass, note, user, **variables):
+    """Render only explicitly trusted templates in an administrator's session."""
+    if hass.data[DOMAIN]["config"].get(CONF_ENABLE_TEMPLATES) is not True:
+        return note
+    if not any(marker in note for marker in ("{{", "{%", "{#")):
+        return note
 
-    target = _note_target(note_type)
+    from homeassistant.helpers.template import Template
+
+    def log_template_issue(level, message):
+        # HA normally includes the full source when a variable is undefined.
+        _LOGGER.debug("Note template reported an issue (level %s)", level)
+
+    variables["user"] = user.name or "User"
     try:
-        from homeassistant.helpers.template import Template
-        tpl = Template(note, hass)
-        variables = {target["id_field"]: item_id, "user": user_name}
-        rendered_note = str(tpl.async_render(variables, parse_result=False))
-    except Exception as e:
-        if note_type == "device":
-            _LOGGER.warning("Failed to render template for device %s: %s", item_id, e)
-        else:
-            _LOGGER.warning("Failed to render template for %s: %s", item_id, e)
-
-    return rendered_note
+        template = Template(note, hass)
+        # HA's preflight is a best-effort performance check, not a sandbox.
+        if await template.async_render_will_timeout(0.5, variables, log_fn=log_template_issue):
+            _LOGGER.warning("Skipped a slow Entity Notes template")
+            return note
+        result = str(template.async_render(variables, parse_result=False, log_fn=log_template_issue))
+        if len(result) <= 8192:
+            return result
+        _LOGGER.warning("Skipped an oversized Entity Notes template result")
+    except Exception as error:
+        # Template exception messages can contain the complete template.
+        _LOGGER.debug("Failed to render note (%s)", type(error).__name__)
+    return note
 
 
 def _log_note_change(hass: HomeAssistant, log_changes, message, *args) -> None:
@@ -563,7 +587,7 @@ async def _set_note(hass: HomeAssistant, note_type, item_id, note, log_changes=T
 
     await _update_notes(hass, mutate)
     _log_note_change(hass, log_changes, "Updated note for %s", _note_log_target(note_type, item_id))
-    hass.bus.async_fire(target["event"], {target["id_field"]: item_id, "note": note_text})
+    hass.bus.async_fire(target["event"], {target["id_field"]: item_id})
     return note_text, updated_at
 
 
@@ -580,7 +604,7 @@ async def _delete_note(hass: HomeAssistant, note_type, item_id, log_changes=True
 
     if not await _update_notes(hass, mutate):
         return False
-    hass.bus.async_fire(target["event"], {target["id_field"]: item_id, "note": ""})
+    hass.bus.async_fire(target["event"], {target["id_field"]: item_id})
     _log_note_change(hass, log_changes, "Deleted note for %s", _note_log_target(note_type, item_id))
     return True
 
@@ -610,10 +634,7 @@ async def async_register_services(hass: HomeAssistant) -> None:
 
         raw_note = _notes_data(hass, note_type).get(item_id, "")
         note, _updated_at = _note_text_and_updated(raw_note)
-        hass.bus.async_fire(target["get_response_event"], {
-            target["id_field"]: item_id,
-            "note": note,
-        })
+        return {target["id_field"]: item_id, "note": note}
 
     async def handle_delete_note_service(call, note_type):
         """Delete a note for an entity or device."""
@@ -628,10 +649,7 @@ async def async_register_services(hass: HomeAssistant) -> None:
 
     async def handle_list_notes_service(call, note_type):
         """List all notes for a note type."""
-        target = _note_target(note_type)
-        hass.bus.async_fire(target["list_response_event"], {
-            "notes": dict(_notes_data(hass, note_type)),
-        })
+        return {"notes": deepcopy(_notes_data(hass, note_type))}
 
     async def set_note_service(call):
         """Set a note for an entity."""
@@ -639,7 +657,7 @@ async def async_register_services(hass: HomeAssistant) -> None:
 
     async def get_note_service(call):
         """Get a note for an entity."""
-        await handle_get_note_service(call, "entity")
+        return await handle_get_note_service(call, "entity")
 
     async def delete_note_service(call):
         """Delete a note for an entity."""
@@ -647,7 +665,7 @@ async def async_register_services(hass: HomeAssistant) -> None:
 
     async def list_notes_service(call):
         """List all entity notes."""
-        await handle_list_notes_service(call, "entity")
+        return await handle_list_notes_service(call, "entity")
 
     async def backup_notes_service(call):
         """Backup all notes to a file."""
@@ -655,9 +673,19 @@ async def async_register_services(hass: HomeAssistant) -> None:
         backup_path = hass.config.path("entity_notes_backup.json")
 
         try:
-            # Use async_add_executor_job to avoid blocking the event loop
-            await hass.async_add_executor_job(atomic_write_json, backup_path, snapshot)
+            def write_backup():
+                # Preserve any prior backup if legacy data could not be reimported.
+                validate_notes(snapshot, manual_backup=True)
+                validate_collection_update({}, snapshot)
+                atomic_write_json(backup_path, snapshot)
+
+            await hass.async_add_executor_job(write_backup)
             _LOGGER.info("Notes backed up to %s", backup_path)
+        except ValueError as error:
+            raise HomeAssistantError(
+                f"Cannot create a restorable notes backup. {error}. "
+                "Use a full Home Assistant backup to preserve all existing data."
+            ) from error
         except Exception as e:
             _LOGGER.error("Failed to backup notes: %s", e)
             raise HomeAssistantError(f"Failed to back up notes: {e}") from e
@@ -667,18 +695,12 @@ async def async_register_services(hass: HomeAssistant) -> None:
         backup_path = hass.config.path("entity_notes_backup.json")
 
         try:
-            # Use async_add_executor_job to avoid blocking the event loop
-            def read_backup():
-                with open(backup_path, "r") as f:
-                    return json.load(f)
+            def read_snapshot():
+                snapshot = read_backup(backup_path)
+                validate_collection_update({}, snapshot)
+                return snapshot
 
-            backup_data = await hass.async_add_executor_job(read_backup)
-
-            if not isinstance(backup_data, dict):
-                raise ValueError("Backup must be an object")
-            if not any(key in backup_data for key in NOTE_STORE_KEYS):
-                backup_data = {"entity_notes": backup_data, "device_notes": {}}
-            validate_notes(backup_data)
+            backup_data = await hass.async_add_executor_job(read_snapshot)
 
             def restore(notes):
                 for key in NOTE_STORE_KEYS:
@@ -696,7 +718,7 @@ async def async_register_services(hass: HomeAssistant) -> None:
 
     async def get_device_note_service(call):
         """Get a note for a device."""
-        await handle_get_note_service(call, "device")
+        return await handle_get_note_service(call, "device")
 
     async def delete_device_note_service(call):
         """Delete a note for a device."""
@@ -704,7 +726,29 @@ async def async_register_services(hass: HomeAssistant) -> None:
 
     async def list_device_notes_service(call):
         """List all device notes."""
-        await handle_list_notes_service(call, "device")
+        return await handle_list_notes_service(call, "device")
+
+    def register(name, handler, fields, *, response=False):
+        # HA 2024.12's async_register_admin_service discards return values.
+        # Use the same caller check for all actions across supported releases.
+        async def admin_action(call):
+            user_id = call.context.user_id
+            if user_id is not None:
+                user = await hass.auth.async_get_user(user_id)
+                if user is None:
+                    raise UnknownUser(context=call.context)
+                if not user.is_admin:
+                    raise Unauthorized(context=call.context)
+            # Calls without a user ID originate in HA, for example automations.
+            data = hass.data.get(DOMAIN)
+            if data is None or data.get("unloading"):
+                raise HomeAssistantError("Entity Notes is reloading; please retry")
+            return await handler(call)
+
+        hass.services.async_register(
+            DOMAIN, name, admin_action, schema=vol.Schema(fields),
+            supports_response=SupportsResponse.ONLY if response else SupportsResponse.NONE,
+        )
 
     # Runtime schemas enforce required fields for UI, scripts and API callers.
     for note_type, handlers in (
@@ -721,11 +765,38 @@ async def async_register_services(hass: HomeAssistant) -> None:
             fields = dict(target_schema)
             if action == "set":
                 fields[vol.Required("note")] = str
-            hass.services.async_register(DOMAIN, action + suffix, handler, schema=vol.Schema(fields))
+            register(action + suffix, handler, fields, response=action == "get")
         list_service = SERVICE_LIST_DEVICE_NOTES if note_type == "device" else SERVICE_LIST_NOTES
-        hass.services.async_register(DOMAIN, list_service, handlers[3], schema=vol.Schema({}))
-    hass.services.async_register(DOMAIN, SERVICE_BACKUP_NOTES, backup_notes_service, schema=vol.Schema({}))
-    hass.services.async_register(DOMAIN, SERVICE_RESTORE_NOTES, restore_notes_service, schema=vol.Schema({}))
+        register(list_service, handlers[3], {}, response=True)
+    register(SERVICE_BACKUP_NOTES, backup_notes_service, {})
+    register(SERVICE_RESTORE_NOTES, restore_notes_service, {})
+
+
+def _active_data(hass):
+    """HA retains registered HTTP views after an entry is unloaded."""
+    data = hass.data.get(DOMAIN)
+    if data is None or data.get("unloading"):
+        raise web.HTTPServiceUnavailable(reason="Entity Notes unavailable")
+    return data
+
+
+def _admin_request(request, note_type=None):
+    """Authenticate before parsing, looking up targets, rendering or changing data."""
+    user = request.get(KEY_HASS_USER)
+    if user is None:
+        raise web.HTTPUnauthorized()
+    if not user.is_admin:
+        raise web.HTTPForbidden()
+    hass = request.app[KEY_HASS]
+    config = _active_data(hass)["config"]
+    if note_type == "device" and not config.get(CONF_ENABLE_DEVICE_NOTES, True):
+        raise web.HTTPForbidden(reason="Device notes are disabled")
+    return hass, user
+
+
+def _private_json(body):
+    """Keep private note and settings responses out of HTTP caches."""
+    return web.json_response(body, headers={"Cache-Control": "private, no-store"})
 
 
 class NotesView(HomeAssistantView):
@@ -733,6 +804,7 @@ class NotesView(HomeAssistantView):
 
     requires_auth = True
     note_type = None
+    max_body_size = 48 * 1024
 
     def resolve_target(self, request, item_id):
         validate_target(self.note_type, item_id)
@@ -740,28 +812,21 @@ class NotesView(HomeAssistantView):
 
     async def _get(self, request, item_id):
         """Get a note."""
-        hass = request.app["hass"]
+        hass, user = _admin_request(request, self.note_type)
         try:
             storage_id, metadata = self.resolve_target(request, item_id)
         except ValueError as error:
+            if self.note_type == "device_type":
+                return _private_json({"supported": False, "reason": str(error)})
             return web.json_response({"error": str(error)}, status=400)
         raw_note = _notes_data(hass, self.note_type).get(storage_id, "")
         note_text, updated_at = _note_text_and_updated(raw_note)
 
-        user_name = request.query.get("user") or (
-            request.get("hass_user").name if request.get("hass_user") else "User"
+        rendered_note = await _render_note(
+            hass, note_text, user, **{_note_target(self.note_type)["id_field"]: item_id}
         )
-        rendered_note = _render_note(hass, self.note_type, item_id, note_text, user_name)
 
-        debug_logging = hass.data[DOMAIN]["config"][CONF_DEBUG_LOGGING]
-        if debug_logging:
-            _LOGGER.debug(
-                "Retrieved note for %s: %s",
-                _note_log_target(self.note_type, item_id),
-                note_text[:50] + "..." if len(note_text) > 50 else note_text,
-            )
-
-        return web.json_response({
+        return _private_json({
             **metadata,
             "note": note_text,
             "rendered_note": rendered_note,
@@ -770,7 +835,7 @@ class NotesView(HomeAssistantView):
 
     async def _post(self, request, item_id):
         """Save a note."""
-        hass = request.app["hass"]
+        hass, user = _admin_request(request, self.note_type)
 
         try:
             data = await request.json()
@@ -783,12 +848,11 @@ class NotesView(HomeAssistantView):
                 note_input,
                 log_changes=False,
             )
-            user_name = data.get("user_name") or (
-                request.get("hass_user").name if request.get("hass_user") else "User"
+            rendered_note = await _render_note(
+                hass, note, user, **{_note_target(self.note_type)["id_field"]: item_id}
             )
-            rendered_note = _render_note(hass, self.note_type, item_id, note, user_name)
 
-            return web.json_response({
+            return _private_json({
                 **metadata,
                 "status": "success",
                 "note": note,
@@ -801,12 +865,12 @@ class NotesView(HomeAssistantView):
         except web.HTTPException:
             raise
         except Exception as e:
-            _LOGGER.error("Error saving note for %s: %s", _note_log_target(self.note_type, item_id), e)
-            return web.json_response({"error": str(e)}, status=500)
+            _LOGGER.error("Error saving %s note (%s)", self.note_type, type(e).__name__)
+            return web.json_response({"error": "Error saving note"}, status=500)
 
     async def _delete(self, request, item_id):
         """Delete a note."""
-        hass = request.app["hass"]
+        hass, _ = _admin_request(request, self.note_type)
 
         try:
             storage_id, metadata = self.resolve_target(request, item_id)
@@ -819,8 +883,8 @@ class NotesView(HomeAssistantView):
         except web.HTTPException:
             raise
         except Exception as e:
-            _LOGGER.error("Error deleting note for %s: %s", _note_log_target(self.note_type, item_id), e)
-            return web.json_response({"error": str(e)}, status=500)
+            _LOGGER.error("Error deleting %s note (%s)", self.note_type, type(e).__name__)
+            return web.json_response({"error": "Error deleting note"}, status=500)
 
 
 class EntityNotesView(NotesView):
@@ -885,7 +949,7 @@ class DeviceTypeNotesView(DeviceNotesView):
     def resolve_target(self, request, item_id):
         from homeassistant.helpers import device_registry as dr
 
-        hass = request.app["hass"]
+        hass = request.app[KEY_HASS]
         if not hass.data[DOMAIN]["config"].get(CONF_ENABLE_DEVICE_TYPE_NOTES, False):
             raise web.HTTPForbidden(reason="Device-type notes are disabled")
         validate_target("device", item_id)
@@ -903,24 +967,18 @@ class DeviceTypeNotesView(DeviceNotesView):
         return key, {"type_key": key, "manufacturer": device.manufacturer.strip(),
                      "model": device.model.strip(), "device_count": count}
 
-    async def get(self, request, device_id):
-        try:
-            self.resolve_target(request, device_id)
-        except ValueError as error:
-            return web.json_response({"supported": False, "reason": str(error)})
-        return await self._get(request, device_id)
-
 
 class EntityNotesRenderView(HomeAssistantView):
     """Handle rendering Jinja2 templates for Live Preview."""
 
     url = "/api/entity_notes/render"
     name = "api:entity_notes_render"
+    max_body_size = 48 * 1024
     requires_auth = True
 
     async def post(self, request):
         """Render a template."""
-        hass = request.app["hass"]
+        hass, user = _admin_request(request)
         try:
             data = await request.json()
             note = validate_note_payload(data)
@@ -933,37 +991,39 @@ class EntityNotesRenderView(HomeAssistantView):
             if "device_id" in data:
                 validate_target("device", device_id)
 
-            rendered_note = note
-            if note:
-                try:
-                    from homeassistant.helpers.template import Template
-                    tpl = Template(note, hass)
-                    user_name = data.get("user_name") or (request.get("hass_user").name if request.get("hass_user") else "User")
-                    variables = {"user": user_name}
-                    if entity_id:
-                        variables["entity_id"] = entity_id
-                    if device_id:
-                        variables["device_id"] = device_id
-                    rendered_note = str(tpl.async_render(variables, parse_result=False))
-                except Exception as e:
-                    _LOGGER.debug("Failed to render template during live preview: %s", e)
-                    rendered_note = note
-
-            return web.json_response({"rendered_note": rendered_note})
+            variables = {key: data[key] for key in ("entity_id", "device_id") if key in data}
+            return _private_json({"rendered_note": await _render_note(hass, note, user, **variables)})
 
         except ValueError as e:
             return web.json_response({"error": str(e)}, status=400)
+        except web.HTTPException:
+            raise
         except Exception as e:
-            _LOGGER.error("Error rendering live preview: %s", e)
+            _LOGGER.error("Error rendering live preview (%s)", type(e).__name__)
             return web.json_response({"error": "Failed to render preview"}, status=500)
 
 
 class EntityNotesJSView(HomeAssistantView):
-    """Serve the Entity Notes JavaScript file."""
+    """Public bootstrap script. It must never contain instance-specific data."""
 
-    url = "/api/entity_notes/entity-notes.js"
+    url = _JS_URL
     name = "api:entity_notes_js"
     requires_auth = False
+
+    async def get(self, request):
+        _active_data(request.app[KEY_HASS])
+        return web.FileResponse(
+            Path(__file__).parent / FRONTEND_JS_PATH,
+            headers={"Content-Type": "application/javascript", "Cache-Control": "no-cache"},
+        )
+
+
+class EntityNotesConfigView(HomeAssistantView):
+    """Provide editor settings only after Home Assistant authenticates the admin."""
+
+    url = "/api/entity_notes/config"
+    name = "api:entity_notes_config"
+    requires_auth = True
 
     def _load_frontend_translations(self):
         """Load frontend strings from files Hassfest does not validate."""
@@ -988,73 +1048,34 @@ class EntityNotesJSView(HomeAssistantView):
         return translations
 
     async def get(self, request):
-        """Serve the JavaScript file."""
-        hass = request.app["hass"]
-        debug_logging = hass.data[DOMAIN]["config"].get(CONF_DEBUG_LOGGING, False)
-        max_note_length = hass.data[DOMAIN]["config"].get(CONF_MAX_NOTE_LENGTH, 200)
-        hide_buttons_when_empty = hass.data[DOMAIN]["config"].get(CONF_HIDE_BUTTONS_WHEN_EMPTY, False)
-        hide_buttons_until_focus = hass.data[DOMAIN]["config"].get(CONF_HIDE_BUTTONS_UNTIL_FOCUS, False)
-        hide_char_count_until_focus = hass.data[DOMAIN]["config"].get(CONF_HIDE_CHAR_COUNT_UNTIL_FOCUS, False)
-        enable_device_notes = hass.data[DOMAIN]["config"].get(CONF_ENABLE_DEVICE_NOTES, True)
-        show_note_on_device_page = hass.data[DOMAIN]["config"].get(CONF_SHOW_NOTE_ON_DEVICE_PAGE, DEFAULT_SHOW_NOTE_ON_DEVICE_PAGE)
-        hide_markdown_toolbar = hass.data[DOMAIN]["config"].get(CONF_HIDE_MARKDOWN_TOOLBAR, DEFAULT_HIDE_MARKDOWN_TOOLBAR)
-        show_markdown_toolbar = not hide_markdown_toolbar
-        hide_markdown_placeholder = hass.data[DOMAIN]["config"].get(CONF_HIDE_MARKDOWN_PLACEHOLDER, DEFAULT_HIDE_MARKDOWN_PLACEHOLDER)
-        confirm_delete = hass.data[DOMAIN]["config"].get(CONF_CONFIRM_DELETE, True)
-        hide_preview_button = hass.data[DOMAIN]["config"].get(CONF_HIDE_PREVIEW_BUTTON, False)
-        hide_markdown_hints = hass.data[DOMAIN]["config"].get(CONF_HIDE_MARKDOWN_HINTS, False)
-        empty_note_placeholder = hass.data[DOMAIN]["config"].get(CONF_EMPTY_NOTE_PLACEHOLDER, "")
-        hide_last_modified = hass.data[DOMAIN]["config"].get(CONF_HIDE_LAST_MODIFIED, False)
-        excluded_entities = hass.data[DOMAIN]["config"].get(CONF_EXCLUDED_ENTITIES, DEFAULT_EXCLUDED_ENTITIES)
-        excluded_entity_patterns = hass.data[DOMAIN]["config"].get(CONF_EXCLUDED_ENTITY_PATTERNS, DEFAULT_EXCLUDED_ENTITY_PATTERNS)
-
-        # Get the JavaScript file path
-        js_file_path = Path(__file__).parent / FRONTEND_JS_PATH
-
-        try:
-            # Use async_add_executor_job to avoid blocking the event loop
-            def read_file():
-                with open(js_file_path, 'r') as f:
-                    return f.read()
-
-            js_content = await hass.async_add_executor_job(read_file)
-            translations = await hass.async_add_executor_job(self._load_frontend_translations)
-
-            # Replace configuration placeholders
-            js_content = js_content.replace('{{DEBUG_LOGGING}}', str(debug_logging).lower())
-            js_content = js_content.replace('{{MAX_NOTE_LENGTH}}', str(max_note_length))
-            js_content = js_content.replace('{{HIDE_BUTTONS_WHEN_EMPTY}}', str(hide_buttons_when_empty).lower())
-            js_content = js_content.replace('{{HIDE_BUTTONS_UNTIL_FOCUS}}', str(hide_buttons_until_focus).lower())
-            js_content = js_content.replace('{{HIDE_CHAR_COUNT_UNTIL_FOCUS}}', str(hide_char_count_until_focus).lower())
-            js_content = js_content.replace('{{ENABLE_DEVICE_TYPE_NOTES}}', str(hass.data[DOMAIN]['config'].get(CONF_ENABLE_DEVICE_TYPE_NOTES, False)).lower())
-            js_content = js_content.replace('{{ENABLE_DEVICE_NOTES}}', str(enable_device_notes).lower())
-            js_content = js_content.replace('{{SHOW_NOTE_ON_DEVICE_PAGE}}', str(show_note_on_device_page).lower())
-            js_content = js_content.replace('{{CONFIRM_DELETE}}', str(confirm_delete).lower())
-            js_content = js_content.replace('{{SHOW_MARKDOWN_TOOLBAR}}', str(show_markdown_toolbar).lower())
-            js_content = js_content.replace('{{HIDE_MARKDOWN_PLACEHOLDER}}', str(hide_markdown_placeholder).lower())
-            js_content = js_content.replace('{{HIDE_PREVIEW_BUTTON}}', str(hide_preview_button).lower())
-            js_content = js_content.replace('{{HIDE_MARKDOWN_HINTS}}', str(hide_markdown_hints).lower())
-            js_content = js_content.replace('{{EMPTY_NOTE_PLACEHOLDER}}', json.dumps(empty_note_placeholder))
-            js_content = js_content.replace('{{HIDE_LAST_MODIFIED}}', str(hide_last_modified).lower())
-            js_content = js_content.replace('{{EXCLUDED_ENTITIES}}', json.dumps(excluded_entities))
-            js_content = js_content.replace('{{EXCLUDED_ENTITY_PATTERNS}}', json.dumps([
-                pattern.strip() for pattern in excluded_entity_patterns.split(",") if pattern.strip()
-            ]))
-            js_content = js_content.replace('{{FRONTEND_TRANSLATIONS}}', json.dumps(translations))
-
-            return web.Response(
-                text=js_content,
-                content_type='application/javascript',
-                headers={
-                    "Cache-Control": "no-cache, no-store, must-revalidate",
-                    "Pragma": "no-cache",
-                    "Expires": "0"
-                }
+        hass, _ = _admin_request(request)
+        data = _active_data(hass)
+        if "frontend_translations" not in data:
+            data["frontend_translations"] = await hass.async_add_executor_job(
+                self._load_frontend_translations
             )
-
-        except FileNotFoundError:
-            _LOGGER.error("JavaScript file not found: %s", js_file_path)
-            return web.Response(text="// Entity Notes: JavaScript file not found", content_type='application/javascript', status=404)
-        except Exception as e:
-            _LOGGER.error("Error serving JavaScript file: %s", e)
-            return web.Response(text="// Entity Notes: Error loading script", content_type='application/javascript', status=500)
+        config = data["config"]
+        return _private_json({
+            "debug": config.get(CONF_DEBUG_LOGGING, DEFAULT_DEBUG_LOGGING),
+            "maxNoteLength": config.get(CONF_MAX_NOTE_LENGTH, DEFAULT_MAX_NOTE_LENGTH),
+            "hideButtonsWhenEmpty": config.get(CONF_HIDE_BUTTONS_WHEN_EMPTY, DEFAULT_HIDE_BUTTONS_WHEN_EMPTY),
+            "hideButtonsUntilFocus": config.get(CONF_HIDE_BUTTONS_UNTIL_FOCUS, DEFAULT_HIDE_BUTTONS_UNTIL_FOCUS),
+            "hideCharCountUntilFocus": config.get(CONF_HIDE_CHAR_COUNT_UNTIL_FOCUS, DEFAULT_HIDE_CHAR_COUNT_UNTIL_FOCUS),
+            "enableDeviceTypeNotes": config.get(CONF_ENABLE_DEVICE_TYPE_NOTES, DEFAULT_ENABLE_DEVICE_TYPE_NOTES),
+            "enableDeviceNotes": config.get(CONF_ENABLE_DEVICE_NOTES, DEFAULT_ENABLE_DEVICE_NOTES),
+            "enableTemplates": config.get(CONF_ENABLE_TEMPLATES, DEFAULT_ENABLE_TEMPLATES),
+            "showNoteOnDevicePage": config.get(CONF_SHOW_NOTE_ON_DEVICE_PAGE, DEFAULT_SHOW_NOTE_ON_DEVICE_PAGE),
+            "confirmDelete": config.get(CONF_CONFIRM_DELETE, DEFAULT_CONFIRM_DELETE),
+            "showMarkdownToolbar": not config.get(CONF_HIDE_MARKDOWN_TOOLBAR, DEFAULT_HIDE_MARKDOWN_TOOLBAR),
+            "hideMarkdownPlaceholder": config.get(CONF_HIDE_MARKDOWN_PLACEHOLDER, DEFAULT_HIDE_MARKDOWN_PLACEHOLDER),
+            "hidePreviewButton": config.get(CONF_HIDE_PREVIEW_BUTTON, DEFAULT_HIDE_PREVIEW_BUTTON),
+            "hideMarkdownHints": config.get(CONF_HIDE_MARKDOWN_HINTS, DEFAULT_HIDE_MARKDOWN_HINTS),
+            "emptyNotePlaceholder": config.get(CONF_EMPTY_NOTE_PLACEHOLDER, DEFAULT_EMPTY_NOTE_PLACEHOLDER),
+            "hideLastModified": config.get(CONF_HIDE_LAST_MODIFIED, DEFAULT_HIDE_LAST_MODIFIED),
+            "excludedEntities": config.get(CONF_EXCLUDED_ENTITIES, DEFAULT_EXCLUDED_ENTITIES),
+            "excludedEntityPatterns": [
+                pattern.strip() for pattern in config.get(CONF_EXCLUDED_ENTITY_PATTERNS, "").split(",")
+                if pattern.strip()
+            ],
+            "translations": data["frontend_translations"],
+        })
