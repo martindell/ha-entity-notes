@@ -66,10 +66,17 @@ class AccessTests(DashboardTestCase):
     async def test_all_private_routes_reject_anonymous_and_non_admin_users(self):
         before = self.snapshot()
         routes = [("GET", "/api/entity_notes/config"), ("POST", "/api/entity_notes/render")]
-        for path in (self.target, "/api/device_notes/device1", "/api/device_type_notes/device1"):
+        for path in ("/api/entity_notes/{entity_id}", "/api/device_notes/{device_id}",
+                     "/api/device_type_notes/{device_id}"):
             routes.extend((method, path) for method in ("GET", "POST", "DELETE"))
+        # A new method or path must have an access test. Only the static JS is public.
+        self.assertCountEqual(
+            [(r.method, r.resource.canonical) for r in self.app.router.routes()],
+            [*routes, ("GET", "/api/entity_notes/entity-notes.js")],
+        )
         with patch("custom_components.entity_notes._render_note") as render:
-            for method, path in routes:
+            for method, pattern in routes:
+                path = pattern.format(entity_id="sensor.battery", device_id="device1")
                 for user, expected in ((None, 401), (self.member, 403)):
                     with self.subTest(method=method, path=path, expected=expected):
                         result = await self.request(method, path, user, {"note": ""})
@@ -86,6 +93,10 @@ class AccessTests(DashboardTestCase):
             actions["delete" + suffix] = fields
             actions["get" + suffix] = fields
             actions["list" + suffix + "s"] = {}
+        # Fail if a registered action falls outside the denied-caller tests.
+        self.assertSetEqual(
+            set(self.hass.services.async_services_for_domain(DOMAIN)), set(actions)
+        )
         backup = Path(self.temp.name) / "entity_notes_backup.json"
         backup.write_text('{"sensor.battery":"Before"}')
         before = self.snapshot()

@@ -571,7 +571,7 @@ For testing unreleased changes on a Home Assistant system, see [Dev Testing In H
 
 ## Contributing
 
-Contributions are welcome. Please open an issue or pull request on GitHub.
+Before submitting a pull request, review the [security checklist](docs/security.md) and [testing guide](docs/dev-testing.md). Use synthetic data in public reports and remove credentials and identifying details from logs and screenshots.
 
 Thanks to [@Bjoern3D](https://github.com/Bjoern3D) for the Markdown toolbar, undo/redo controls, Jinja2 template support, live preview, timestamps, confirm-before-delete option, mobile UI improvements, and related UX fixes.
 
