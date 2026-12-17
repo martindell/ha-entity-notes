@@ -3,14 +3,14 @@ name: Create Release
 on:
   workflow_dispatch:
     inputs:
-      version_bump:
-        description: 'Version bump type'
+      version:
+        description: 'Version already merged into main, e.g. 4.0.1 (without v)'
         required: true
-        type: choice
-        options:
-          - patch
-          - minor
-          - major
+        type: string
+
+concurrency:
+  group: entity-notes-release
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -34,68 +34,49 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Verify main has not advanced since dispatch
+      - name: Check the version on the tested commit
+        env:
+          VERSION: ${{ inputs.version }}
         run: |
           test "$GITHUB_REF" = refs/heads/main
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test "$(git rev-parse refs/remotes/origin/main)" = "$GITHUB_SHA"
-
-      - name: Bump version
-        id: bump_version
-        env:
-          VERSION_BUMP: ${{ inputs.version_bump }}
-        run: |
           python3 -I - <<'PY'
           import json
           import os
           from pathlib import Path
           import re
+          import subprocess
 
-          path = Path("custom_components/entity_notes/manifest.json")
-          manifest = json.loads(path.read_text(encoding="utf-8"))
-          current = manifest["version"]
-          if not isinstance(current, str) or not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", current):
-              raise SystemExit("Expected a numeric major.minor.patch manifest version")
-          bump = os.environ["VERSION_BUMP"]
-          if bump not in ("major", "minor", "patch"):
-              raise SystemExit("Unknown version bump")
+          version = os.environ["VERSION"]
+          numeric = r"(?:0|[1-9][0-9]*)"
+          pattern = rf"{numeric}\.{numeric}\.{numeric}"
+          if not re.fullmatch(pattern, version):
+              raise SystemExit("Enter a numeric major.minor.patch version without v")
+          manifest = Path("custom_components/entity_notes/manifest.json")
+          if json.loads(manifest.read_text(encoding="utf-8"))["version"] != version:
+              raise SystemExit("Merge the manifest version change through a pull request first")
 
-          major, minor, patch = map(int, current.split("."))
-          if bump == "major":
-              major, minor, patch = major + 1, 0, 0
-          elif bump == "minor":
-              minor, patch = minor + 1, 0
-          else:
-              patch += 1
-
-          version = f"{major}.{minor}.{patch}"
-          manifest["version"] = version
-          path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
-              print(f"new_version={version}", file=output)
-          print(f"Bumped version from {current} to {version}")
+          tags = subprocess.check_output(["git", "tag", "--list", "v*"], text=True)
+          target = tuple(map(int, version.split(".")))
+          for tag in tags.splitlines():
+              if re.fullmatch("v" + pattern, tag) and tuple(map(int, tag[1:].split("."))) >= target:
+                  raise SystemExit(f"Version must be newer than existing tag {tag}")
           PY
 
-      - name: Commit version bump and package the tagged files
-        env:
-          VERSION: ${{ steps.bump_version.outputs.new_version }}
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add custom_components/entity_notes/manifest.json
-          git commit -m "Bump version to $VERSION"
-          git tag "v$VERSION"
-          git archive --format=zip --output=entity_notes.zip HEAD:custom_components/entity_notes
+      - name: Package the tested integration
+        run: git archive --format=zip --output=entity_notes.zip "$GITHUB_SHA:custom_components/entity_notes"
 
       - name: Generate release notes
         env:
-          VERSION: ${{ steps.bump_version.outputs.new_version }}
+          VERSION: ${{ inputs.version }}
         run: |
           notes="RELEASE_NOTES_v$VERSION.md"
           if [ -s "$notes" ]; then
             cp "$notes" "$RUNNER_TEMP/release-notes.md"
             exit 0
           fi
-          previous=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || true)
+          previous=$(git describe --tags --abbrev=0 HEAD 2>/dev/null || true)
           range=HEAD
           if [ -n "$previous" ]; then
             range="$previous..HEAD"
@@ -120,19 +101,20 @@ jobs:
           NOTES
           } > "$RUNNER_TEMP/release-notes.md"
 
-      - name: Push the version commit and tag together
+      - name: Tag the tested commit
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.bump_version.outputs.new_version }}
+          VERSION: ${{ inputs.version }}
         run: |
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)" = "$GITHUB_SHA"
           git -c 'credential.https://github.com.helper=!gh auth git-credential' \
-            push --atomic origin HEAD:refs/heads/main "refs/tags/v$VERSION"
+            push origin "$GITHUB_SHA:refs/tags/v$VERSION"
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
-          tag_name: v${{ steps.bump_version.outputs.new_version }}
-          name: Release v${{ steps.bump_version.outputs.new_version }}
+          tag_name: v${{ inputs.version }}
+          name: Release v${{ inputs.version }}
           body_path: ${{ runner.temp }}/release-notes.md
           files: entity_notes.zip
           fail_on_unmatched_files: true
