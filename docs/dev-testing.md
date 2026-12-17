@@ -221,3 +221,19 @@ when devices are removed, missing metadata, stale edits after metadata changes,
 v2 migration, backup/restore and failed writes. Browser regressions cover the two
 sections, independent toggles, shared update notifications and preservation of
 unsaved drafts.
+
+## Merging and publishing a release
+
+All changes to `main` go through a pull request, including changes by repository administrators and release version bumps. Keep the branch up to date with `main`. A second reviewer is optional. Three GitHub Actions checks are required.
+
+- **Regression gate (pull_request)** depends on the lightweight tests and the entire Home Assistant compatibility matrix. Inspect the individual jobs if it fails.
+- **HACS validation (pull_request)** checks the HACS integration.
+- **Hassfest validation (pull_request)** checks Home Assistant integration metadata.
+
+These names are part of the repository ruleset. Coordinate any rename with the rule, or GitHub will wait for a check that no longer runs. Include new regression jobs in the gate and check their results.
+
+For a release, update `custom_components/entity_notes/manifest.json` in the pull request. Use a version newer than the existing stable tags, for example `4.0.1`. Include `RELEASE_NOTES_v4.0.1.md` for that version when supplying release notes. State any changes to permissions, storage, dashboards or actions.
+
+After the PR passes and is merged, open **Actions → Create Release → Run workflow** on **main**. Enter the same version without the leading `v`. The workflow reruns the regression tests, validates the version, packages the tested commit and pushes only its tag. It leaves the branch unchanged.
+
+Verify the published notes, tag and attached `entity_notes.zip`. If publishing stops after the tag is created, check that tag and its commit before recovering the release. Never move or delete an existing release tag to retry the workflow.

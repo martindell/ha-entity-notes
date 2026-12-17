@@ -7,3 +7,7 @@ Read [the security checklist](docs/security.md) before editing code. It applies 
 - For a security or data-loss fix, add a regression test that fails on the old behaviour. Keep existing protections and investigate failures before changing expectations.
 - Run the relevant checks in [the testing guide](docs/dev-testing.md). Report the checks run, any gaps and migration impact. Update user guidance when behaviour changes.
 - Keep credentials, real notes and local configuration out of issues, logs, fixtures and commits. Get explicit maintainer authorisation before publishing a release or changing a live Home Assistant instance.
+
+## Protected branch and releases
+
+Use pull requests for all changes to `main`. Wait for the required PR checks on the latest revision. Fix failed tests and keep enforcement active. Follow [the release procedure](docs/dev-testing.md#merging-and-publishing-a-release) to include the version bump in the PR and publish the merged commit.
