@@ -51,3 +51,18 @@ jobs:
           HA_VERSION: ${{ matrix.ha }}
         run: python -m pip install "homeassistant==$HA_VERSION"
       - run: python -m unittest discover -s tests/ha -v
+
+  regression-gate:
+    name: Regression gate (${{ github.event_name }})
+    needs: [tests, ha-compatibility]
+    # A failed dependency must result in a failed check, even on matrix cancellation.
+    if: always()
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Require all regression jobs to succeed
+        env:
+          UNIT_RESULT: ${{ needs.tests.result }}
+          HA_RESULT: ${{ needs.ha-compatibility.result }}
+        run: |
+          test "$UNIT_RESULT" = success && test "$HA_RESULT" = success
