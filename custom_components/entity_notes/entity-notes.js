@@ -1,26 +1,13 @@
 console.log('Entity Notes: Script loading...');
 
-// Create global namespace with configuration from backend
+// The public module contains no installation settings. The editor is activated
+// only after an authenticated configuration request succeeds.
 window.entityNotes = {
-    version: '2.0.0',
-    debug: {{DEBUG_LOGGING}},
-    maxNoteLength: {{MAX_NOTE_LENGTH}},
-    hideButtonsWhenEmpty: {{HIDE_BUTTONS_WHEN_EMPTY}},
-    hideButtonsUntilFocus: {{HIDE_BUTTONS_UNTIL_FOCUS}},
-    hideCharCountUntilFocus: {{HIDE_CHAR_COUNT_UNTIL_FOCUS}},
-    enableDeviceTypeNotes: {{ENABLE_DEVICE_TYPE_NOTES}},
-    enableDeviceNotes: {{ENABLE_DEVICE_NOTES}},
-    showNoteOnDevicePage: {{SHOW_NOTE_ON_DEVICE_PAGE}},
-    confirmDelete: {{CONFIRM_DELETE}},
-    showMarkdownToolbar: {{SHOW_MARKDOWN_TOOLBAR}},
-    hideMarkdownPlaceholder: {{HIDE_MARKDOWN_PLACEHOLDER}},
-    hidePreviewButton: {{HIDE_PREVIEW_BUTTON}},
-    hideMarkdownHints: {{HIDE_MARKDOWN_HINTS}},
-    emptyNotePlaceholder: {{EMPTY_NOTE_PLACEHOLDER}},
-    hideLastModified: {{HIDE_LAST_MODIFIED}},
-    excludedEntities: {{EXCLUDED_ENTITIES}},
-    excludedEntityPatterns: {{EXCLUDED_ENTITY_PATTERNS}},
-    translations: {{FRONTEND_TRANSLATIONS}},
+    debug: false,
+    enableTemplates: false,
+    translations: {},
+    excludedEntities: [],
+    excludedEntityPatterns: [],
 
     // Convenience methods for users
     enableDebug: function() {
@@ -93,46 +80,6 @@ class EntityNotesCard extends HTMLElement {
         debugLog('Entity Notes: EntityNotesCard constructor called');
     }
 
-    get currentUserName() {
-        try {
-            if (this.hass && this.hass.user) return this.hass.user.name;
-            const ha = document.querySelector('home-assistant');
-            if (ha && ha.hass && ha.hass.user) {
-                return ha.hass.user.name;
-            }
-        } catch (e) {
-            debugLog('Entity Notes: Error getting user name: ' + e);
-        }
-        return localize('default_user');
-    }
-
-    get accessToken() {
-        try {
-            if (this.hass && this.hass.auth && this.hass.auth.data) return this.hass.auth.data.access_token;
-            const ha = document.querySelector('home-assistant');
-            if (ha && ha.hass && ha.hass.auth && ha.hass.auth.data) {
-                return ha.hass.auth.data.access_token;
-            }
-        } catch (e) {
-            debugLog('Entity Notes: Error getting access token: ' + e);
-        }
-        return null;
-    }
-
-    apiHeaders(includeContentType = false) {
-        const headers = {};
-        if (includeContentType) {
-            headers['Content-Type'] = 'application/json';
-        }
-
-        const token = this.accessToken;
-        if (token) {
-            headers['Authorization'] = `Bearer ${token}`;
-        }
-
-        return headers;
-    }
-
     async authenticatedFetch(url, options = {}) {
         const ha = document.querySelector('home-assistant');
         const hass = this.hass || (ha && ha.hass);
@@ -147,12 +94,7 @@ class EntityNotesCard extends HTMLElement {
             return await hass.fetchWithAuth(url, options);
         }
 
-        // Fallback for unforeseen environments
-        const token = this.accessToken;
-        if (token) {
-            options.headers['Authorization'] = `Bearer ${token}`;
-        }
-        return await fetch(url, options);
+        throw new Error('Authenticated Home Assistant client is unavailable');
     }
 
     connectedCallback() {
@@ -500,7 +442,10 @@ class EntityNotesCard extends HTMLElement {
         // escapes the literal text before it, renders the match, then continues.
         const processInline = (raw) => {
             const inlinePatterns = [
-                { re: /\[([^\]]+)\]\(((?:[^()\s]+|\([^)]*\))+)\)/, render: (m) => renderSafeLink(m[2], m[1]) },
+                // Each step consumes one character or a parenthesised group.
+                // Never repeat a variable-length run of plain URL characters:
+                // an unfinished link would backtrack through every partition.
+                { re: /\[([^\[\]]+)\]\(((?:[^()\s]|\([^()]*\))+)\)/, render: (m) => renderSafeLink(m[2], m[1]) },
                 { re: /\*\*(.+?)\*\*/, render: (m) => `<strong>${escapeHtml(m[1])}</strong>` },
                 { re: /\*(.+?)\*/,     render: (m) => `<em>${escapeHtml(m[1])}</em>` },
                 { re: /`(.+?)`/,       render: (m) => `<code>${escapeHtml(m[1])}</code>` }, // Inline code
@@ -674,7 +619,8 @@ class EntityNotesCard extends HTMLElement {
     formatTimestamp(unixTimestamp) {
         if (!unixTimestamp) return '';
         const date = new Date(unixTimestamp * 1000);
-        const formatter = new Intl.DateTimeFormat(navigator.language || 'en-US', {
+        if (Number.isNaN(date.getTime())) return '';
+        const formatter = new Intl.DateTimeFormat(undefined, {
             year: 'numeric',
             month: '2-digit',
             day: '2-digit',
@@ -1019,7 +965,7 @@ class EntityNotesCard extends HTMLElement {
         }
 
         // Live Jinja2 Rendering: Ask the backend to render if we detect template tags
-        if (text.includes('{{') || text.includes('{%')) {
+        if (window.entityNotes.enableTemplates && (text.includes('{{') || text.includes('{%') || text.includes('{#'))) {
             // Immediately show unrendered text so typing doesn't feel sluggish
             previewDiv.innerHTML = this.renderMarkdown(text);
             
@@ -1039,8 +985,7 @@ class EntityNotesCard extends HTMLElement {
                         body: JSON.stringify({ 
                             note: text,
                             entity_id: type === 'entity' ? itemId : undefined,
-                            device_id: type !== 'entity' ? itemId : undefined,
-                            user_name: this.currentUserName
+                            device_id: type !== 'entity' ? itemId : undefined
                         })
                     });
                     
@@ -1250,8 +1195,7 @@ class EntityNotesCard extends HTMLElement {
         this.shadowRoot.querySelector('.entity-notes-textarea').classList.add('hidden');
 
         try {
-            const userName = encodeURIComponent(this.currentUserName);
-            const response = await this.authenticatedFetch(`/api/${apiPath}/${itemId}?user=${userName}`);
+            const response = await this.authenticatedFetch(`/api/${apiPath}/${encodeURIComponent(itemId)}`);
             if (!response.ok) {
                 throw new Error(`HTTP ${response.status}`);
             }
@@ -1340,20 +1284,20 @@ class EntityNotesCard extends HTMLElement {
         // cards below down. Park it at the end of the column while empty, and
         // restore its position above the info card when there is something to
         // show.
+        // Moving a connected custom element calls connectedCallback again
+        // synchronously. Update visibility before moving so it restores once.
+        const wasHidden = this.style?.display === 'none';
+        if (this.style) this.style.display = hide ? 'none' : '';
+        if (container) container.style.display = hide ? 'none' : '';
         if (hide) {
             const parent = this.parentNode;
             if (parent && parent.lastElementChild !== this) parent.appendChild(this);
-            if (this.style) this.style.display = 'none';
-        } else {
-            if (this.style && this.style.display === 'none' && this._entityNotesPage) {
-                const anchor = findDevicePageAnchor(this._entityNotesPage);
-                if (anchor && anchor.parent) {
-                    anchor.parent.insertBefore(this, anchor.before);
-                }
+        } else if (wasHidden && this._entityNotesPage) {
+            const anchor = findDevicePageAnchor(this._entityNotesPage);
+            if (anchor?.parent && anchor.before !== this && this.nextSibling !== anchor.before) {
+                anchor.parent.insertBefore(this, anchor.before);
             }
-            if (this.style) this.style.display = '';
         }
-        if (container) container.style.display = hide ? 'none' : '';
     }
 
     setWritePending(pending) {
@@ -1374,15 +1318,12 @@ class EntityNotesCard extends HTMLElement {
         const note = originalDraft.trim();
         this.setWritePending(true);
 
-        debugLog(`Entity Notes: Saving note for ${type} ${itemId}: ${note}`);
+        debugLog(`Entity Notes: Saving ${type} note (${note.length} characters)`);
 
         try {
-            const response = await this.authenticatedFetch(`/api/${apiPath}/${itemId}${this.typeKey ? `?type_key=${encodeURIComponent(this.typeKey)}` : ''}`, {
+            const response = await this.authenticatedFetch(`/api/${apiPath}/${encodeURIComponent(itemId)}${this.typeKey ? `?type_key=${encodeURIComponent(this.typeKey)}` : ''}`, {
                 method: 'POST',
-                body: JSON.stringify({ 
-                    note,
-                    user_name: this.currentUserName
-                })
+                body: JSON.stringify({note})
             });
 
             if (response.ok) {
@@ -1443,7 +1384,7 @@ class EntityNotesCard extends HTMLElement {
         debugLog(`Entity Notes: Deleting note for ${type} ${itemId}`);
 
         try {
-            const response = await this.authenticatedFetch(`/api/${apiPath}/${itemId}${this.typeKey ? `?type_key=${encodeURIComponent(this.typeKey)}` : ''}`, {
+            const response = await this.authenticatedFetch(`/api/${apiPath}/${encodeURIComponent(itemId)}${this.typeKey ? `?type_key=${encodeURIComponent(this.typeKey)}` : ''}`, {
                 method: 'DELETE'
             });
 
@@ -2162,52 +2103,31 @@ function initialize() {
     debugLog('Entity Notes: Initialization complete');
 }
 
-// Make initialize function globally accessible for debugging
-window.entityNotes.initialize = initialize;
+// Frontend modules can load before HA has populated the current user.
+async function startEntityNotes(attempt = 0) {
+    const hass = document.querySelector('home-assistant')?.hass;
+    if (!hass?.user) {
+        if (attempt < 60) setTimeout(() => startEntityNotes(attempt + 1), 1000);
+        return;
+    }
+    if (!hass.user.is_admin || window.entityNotes.observer) return;
 
-// Robust initialization with error handling
-function initializeWithErrorHandling() {
     try {
-        debugLog('Entity Notes: Starting initialization...');
-        debugLog('Entity Notes: DOM ready state: ' + document.readyState);
-
+        const settings = await hass.callApi('GET', 'entity_notes/config');
+        Object.assign(window.entityNotes, settings);
         initialize();
-
-        infoLog('Entity Notes: Initialization completed successfully');
     } catch (error) {
-        console.error('Entity Notes: Initialization failed:', error);
-        console.error('Entity Notes: Error stack:', error.stack);
-
-        // Try fallback initialization after delay
-        setTimeout(() => {
-            try {
-                debugLog('Entity Notes: Attempting fallback initialization...');
-                initialize();
-            } catch (fallbackError) {
-                console.error('Entity Notes: Fallback initialization also failed:', fallbackError);
-            }
-        }, 3000);
+        if ([401, 403].includes(error?.status_code ?? error?.status)) return;
+        if (attempt < 5) {
+            setTimeout(() => startEntityNotes(attempt + 1), 2000);
+            return;
+        }
+        console.warn('Entity Notes: Editor unavailable. Reload to retry.');
     }
 }
 
-// Handle all DOM ready scenarios
 if (document.readyState === 'loading') {
-    debugLog('Entity Notes: DOM still loading, waiting for DOMContentLoaded...');
-    document.addEventListener('DOMContentLoaded', initializeWithErrorHandling);
+    document.addEventListener('DOMContentLoaded', () => startEntityNotes(), {once: true});
 } else {
-    debugLog('Entity Notes: DOM already ready, initializing immediately...');
-    // Use setTimeout to ensure this runs after the current execution stack
-    setTimeout(initializeWithErrorHandling, 0);
+    startEntityNotes();
 }
-
-// Additional fallback: try initialization after a delay regardless
-setTimeout(() => {
-    if (!window.entityNotes.observer) {
-        debugLog('Entity Notes: Observer not found, triggering fallback initialization...');
-        initializeWithErrorHandling();
-    } else {
-        debugLog('Entity Notes: Observer found, initialization appears successful');
-    }
-}, 2000);
-
-infoLog('Entity Notes: Script loaded successfully');

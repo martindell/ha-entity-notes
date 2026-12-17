@@ -40,10 +40,16 @@
               "max_note_length": "Longitud máxima de la nota (50-2000 caracteres)",
               "enable_device_notes": "Activar las notas de dispositivos",
               "show_note_on_device_page": "Mostrar las notas en la página del dispositivo",
-              "enable_device_type_notes": "Activar las notas por tipo de dispositivo"
+              "enable_device_type_notes": "Activar las notas por tipo de dispositivo",
+              "share_dashboard_notes": "Compartir todas las notas a través del sensor del panel",
+              "dashboard_entities": "Compartir las notas de las entidades seleccionadas",
+              "enable_templates": "Procesar plantillas Jinja en las notas"
             },
             "data_description": {
-              "enable_device_type_notes": "Comparte las notas entre dispositivos del mismo fabricante y modelo. Si desactivas esta opción, no se eliminará ninguna nota por tipo de dispositivo guardada."
+              "enable_device_type_notes": "Comparte las notas entre dispositivos del mismo fabricante y modelo. Si desactivas esta opción, no se eliminará ninguna nota por tipo de dispositivo guardada.",
+              "share_dashboard_notes": "Quien pueda leer el sensor podrá leer todas las notas de entidades, dispositivos y tipos de dispositivo, incluso las ocultas. Esta opción anula la selección de abajo.",
+              "dashboard_entities": "Si no compartes todas las notas, quien pueda leer el sensor podrá leer las notas de estos ID de entidad. Deja la lista vacía para mostrar solo el total.",
+              "enable_templates": "Las plantillas pueden leer los estados de Home Assistant. Revisa las notas guardadas y restauradas antes de activar esta opción. Markdown funciona incluso con las plantillas desactivadas."
             }
           }
         }
@@ -87,10 +93,16 @@
               "max_note_length": "Longitud máxima de la nota (50-2000 caracteres)",
               "enable_device_notes": "Activar las notas de dispositivos",
               "show_note_on_device_page": "Mostrar las notas en la página del dispositivo",
-              "enable_device_type_notes": "Activar las notas por tipo de dispositivo"
+              "enable_device_type_notes": "Activar las notas por tipo de dispositivo",
+              "share_dashboard_notes": "Compartir todas las notas a través del sensor del panel",
+              "dashboard_entities": "Compartir las notas de las entidades seleccionadas",
+              "enable_templates": "Procesar plantillas Jinja en las notas"
             },
             "data_description": {
-              "enable_device_type_notes": "Comparte las notas entre dispositivos del mismo fabricante y modelo. Si desactivas esta opción, no se eliminará ninguna nota por tipo de dispositivo guardada."
+              "enable_device_type_notes": "Comparte las notas entre dispositivos del mismo fabricante y modelo. Si desactivas esta opción, no se eliminará ninguna nota por tipo de dispositivo guardada.",
+              "share_dashboard_notes": "Quien pueda leer el sensor podrá leer todas las notas de entidades, dispositivos y tipos de dispositivo, incluso las ocultas. Esta opción anula la selección de abajo.",
+              "dashboard_entities": "Si no compartes todas las notas, quien pueda leer el sensor podrá leer las notas de estos ID de entidad. Deja la lista vacía para mostrar solo el total.",
+              "enable_templates": "Las plantillas pueden leer los estados de Home Assistant. Revisa las notas guardadas y restauradas antes de activar esta opción. Markdown funciona incluso con las plantillas desactivadas."
             }
           }
         }
@@ -146,10 +158,16 @@
               "max_note_length": "Longitud máxima de la nota (50-2000 caracteres)",
               "enable_device_notes": "Activar las notas de dispositivos",
               "show_note_on_device_page": "Mostrar las notas en la página del dispositivo",
-              "enable_device_type_notes": "Activar las notas por tipo de dispositivo"
+              "enable_device_type_notes": "Activar las notas por tipo de dispositivo",
+              "share_dashboard_notes": "Compartir todas las notas a través del sensor del panel",
+              "dashboard_entities": "Compartir las notas de las entidades seleccionadas",
+              "enable_templates": "Procesar plantillas Jinja en las notas"
             },
             "data_description": {
-              "enable_device_type_notes": "Comparte las notas entre dispositivos del mismo fabricante y modelo. Si desactivas esta opción, no se eliminará ninguna nota por tipo de dispositivo guardada."
+              "enable_device_type_notes": "Comparte las notas entre dispositivos del mismo fabricante y modelo. Si desactivas esta opción, no se eliminará ninguna nota por tipo de dispositivo guardada.",
+              "share_dashboard_notes": "Quien pueda leer el sensor podrá leer todas las notas de entidades, dispositivos y tipos de dispositivo, incluso las ocultas. Esta opción anula la selección de abajo.",
+              "dashboard_entities": "Si no compartes todas las notas, quien pueda leer el sensor podrá leer las notas de estos ID de entidad. Deja la lista vacía para mostrar solo el total.",
+              "enable_templates": "Las plantillas pueden leer los estados de Home Assistant. Revisa las notas guardadas y restauradas antes de activar esta opción. Markdown funciona incluso con las plantillas desactivadas."
             }
           }
         }

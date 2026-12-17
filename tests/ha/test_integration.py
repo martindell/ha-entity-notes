@@ -3,19 +3,21 @@ import asyncio
 import json
 import logging
 from pathlib import Path
+from types import SimpleNamespace
 import tempfile
 import unittest
 from unittest.mock import AsyncMock, Mock, PropertyMock, patch
 
-import voluptuous as vol
+from homeassistant.components.http import KEY_HASS
 from homeassistant.core import HomeAssistant
+import voluptuous as vol
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.storage import Store
 from homeassistant.util.file import WriteError
 
 from custom_components.entity_notes import (
     EntityNotesStore, EntityNotesView, DeviceNotesView, EntityNotesRenderView,
-    EntityNotesJSView,
+    EntityNotesConfigView,
     async_register_services,
 )
 import custom_components.entity_notes as integration
@@ -44,10 +46,10 @@ class IntegrationTests(unittest.IsolatedAsyncioTestCase):
 
     def request(self, data):
         class Request(dict):
-            app = {'hass': self.hass}
+            app = {KEY_HASS: self.hass}
             async def json(self):
                 return data
-        return Request()
+        return Request(hass_user=SimpleNamespace(is_admin=True, name="Admin"))
 
     async def test_config_schema_builds_on_supported_ha(self):
         schema = build_options_schema()
@@ -82,12 +84,13 @@ class IntegrationTests(unittest.IsolatedAsyncioTestCase):
     async def test_frontend_receives_exclusions_without_changing_notes(self):
         self.hass.data['entity_notes']['config']['excluded_entities'] = ['camera.front_door']
         self.hass.data['entity_notes']['config']['excluded_entity_patterns'] = ' camera.*,  *.*_ble, '
-        response = await EntityNotesJSView().get(self.request({}))
+        response = await EntityNotesConfigView().get(self.request({}))
         self.assertEqual(response.status, 200)
-        self.assertIn('excludedEntities: ["camera.front_door"]', response.text)
-        self.assertIn('excludedEntityPatterns: ["camera.*", "*.*_ble"]', response.text)
-        self.assertNotIn('{{EXCLUDED_ENTITIES}}', response.text)
-        self.assertNotIn('{{EXCLUDED_ENTITY_PATTERNS}}', response.text)
+        settings = json.loads(response.body)
+        self.assertEqual(settings["excludedEntities"], ["camera.front_door"])
+        self.assertEqual(settings["excludedEntityPatterns"], ["camera.*", "*.*_ble"])
+        self.assertIn("en", settings["translations"])
+        self.assertNotIn("original", response.text)
         self.assertEqual(self.hass.data['entity_notes']['entity_notes']['sensor.test'], 'original')
 
     async def test_wildcard_pattern_options_can_be_changed_and_cleared(self):

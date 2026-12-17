@@ -12,125 +12,129 @@ on:
           - minor
           - major
 
+permissions:
+  contents: read
+
 jobs:
+  tests:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/tests.yml
+
   release:
+    needs: tests
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write
-    env:
-      FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
-
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v6
+      - name: Check out the tested commit
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
+          ref: ${{ github.sha }}
           fetch-depth: 0
-          token: ${{ secrets.GITHUB_TOKEN }}
+          persist-credentials: false
 
-      - name: Set up Python
-        uses: actions/setup-python@v6
-        with:
-          python-version: '3.11'
-
-      - name: Get current version
-        id: current_version
+      - name: Verify main has not advanced since dispatch
         run: |
-          VERSION=$(cat custom_components/entity_notes/manifest.json | python3 -c "import sys, json; print(json.load(sys.stdin)['version'])")
-          echo "version=$VERSION" >> $GITHUB_OUTPUT
-          echo "Current version: $VERSION"
+          test "$GITHUB_REF" = refs/heads/main
+          test "$(git rev-parse refs/remotes/origin/main)" = "$GITHUB_SHA"
 
       - name: Bump version
         id: bump_version
+        env:
+          VERSION_BUMP: ${{ inputs.version_bump }}
         run: |
-          CURRENT="${{ steps.current_version.outputs.version }}"
-          IFS='.' read -r major minor patch <<< "$CURRENT"
-
-          case "${{ github.event.inputs.version_bump }}" in
-            major)
-              major=$((major + 1))
-              minor=0
-              patch=0
-              ;;
-            minor)
-              minor=$((minor + 1))
-              patch=0
-              ;;
-            patch)
-              patch=$((patch + 1))
-              ;;
-          esac
-
-          NEW_VERSION="${major}.${minor}.${patch}"
-          echo "new_version=$NEW_VERSION" >> $GITHUB_OUTPUT
-          echo "New version: $NEW_VERSION"
-
-          # Update manifest.json
-          python3 -c "
+          python3 -I - <<'PY'
           import json
-          with open('custom_components/entity_notes/manifest.json', 'r') as f:
-              manifest = json.load(f)
-          manifest['version'] = '$NEW_VERSION'
-          with open('custom_components/entity_notes/manifest.json', 'w') as f:
-              json.dump(manifest, f, indent=2)
-              f.write('\n')
-          "
+          import os
+          from pathlib import Path
+          import re
 
-      - name: Commit version bump
+          path = Path("custom_components/entity_notes/manifest.json")
+          manifest = json.loads(path.read_text(encoding="utf-8"))
+          current = manifest["version"]
+          if not isinstance(current, str) or not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", current):
+              raise SystemExit("Expected a numeric major.minor.patch manifest version")
+          bump = os.environ["VERSION_BUMP"]
+          if bump not in ("major", "minor", "patch"):
+              raise SystemExit("Unknown version bump")
+
+          major, minor, patch = map(int, current.split("."))
+          if bump == "major":
+              major, minor, patch = major + 1, 0, 0
+          elif bump == "minor":
+              minor, patch = minor + 1, 0
+          else:
+              patch += 1
+
+          version = f"{major}.{minor}.{patch}"
+          manifest["version"] = version
+          path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              print(f"new_version={version}", file=output)
+          print(f"Bumped version from {current} to {version}")
+          PY
+
+      - name: Commit version bump and package the tagged files
+        env:
+          VERSION: ${{ steps.bump_version.outputs.new_version }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add custom_components/entity_notes/manifest.json
-          git commit -m "Bump version to ${{ steps.bump_version.outputs.new_version }}"
-          git push
+          git commit -m "Bump version to $VERSION"
+          git tag "v$VERSION"
+          git archive --format=zip --output=entity_notes.zip HEAD:custom_components/entity_notes
 
-      - name: Create and push tag
+      - name: Generate release notes
+        env:
+          VERSION: ${{ steps.bump_version.outputs.new_version }}
         run: |
-          git tag "v${{ steps.bump_version.outputs.new_version }}"
-          git push origin "v${{ steps.bump_version.outputs.new_version }}"
-
-      - name: Generate changelog
-        id: changelog
-        run: |
-          # Get the previous tag
-          PREV_TAG=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || echo "")
-
-          if [ -z "$PREV_TAG" ]; then
-            COMMITS=$(git log --pretty=format:"- %s (%h)" HEAD)
-          else
-            COMMITS=$(git log --pretty=format:"- %s (%h)" ${PREV_TAG}..HEAD)
+          notes="RELEASE_NOTES_v$VERSION.md"
+          if [ -s "$notes" ]; then
+            cp "$notes" "$RUNNER_TEMP/release-notes.md"
+            exit 0
           fi
+          previous=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || true)
+          range=HEAD
+          if [ -n "$previous" ]; then
+            range="$previous..HEAD"
+          fi
+          {
+            printf '## Changes in this Release\n\n'
+            git log --pretty=format:"- %s (%h)" "$range"
+            printf '\n\n'
+            cat <<'NOTES'
+          ## Installation
 
-          echo "commits<<EOF" >> $GITHUB_OUTPUT
-          echo "$COMMITS" >> $GITHUB_OUTPUT
-          echo "EOF" >> $GITHUB_OUTPUT
+          ### Via HACS (recommended)
+          1. Open HACS
+          2. Go to Integrations
+          3. Search for "Entity Notes"
+          4. Click Update
 
-      - name: Build integration archive
+          ### Manual Installation
+          1. Download `entity_notes.zip` from the assets below
+          2. Extract to `custom_components/entity_notes`
+          3. Restart Home Assistant
+          NOTES
+          } > "$RUNNER_TEMP/release-notes.md"
+
+      - name: Push the version commit and tag together
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.bump_version.outputs.new_version }}
         run: |
-          cd custom_components/entity_notes
-          zip -r ../../entity_notes.zip . -x '*/__pycache__/*' '*.pyc'
+          git -c 'credential.https://github.com.helper=!gh auth git-credential' \
+            push --atomic origin HEAD:refs/heads/main "refs/tags/v$VERSION"
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
         with:
           tag_name: v${{ steps.bump_version.outputs.new_version }}
           name: Release v${{ steps.bump_version.outputs.new_version }}
-          body: |
-            ## Changes in this Release
-
-            ${{ steps.changelog.outputs.commits }}
-
-            ## Installation
-
-            ### Via HACS (recommended)
-            1. Open HACS
-            2. Go to Integrations
-            3. Search for "Entity Notes"
-            4. Click Update
-
-            ### Manual Installation
-            1. Download `entity_notes.zip` from the assets below
-            2. Extract to `custom_components/entity_notes`
-            3. Restart Home Assistant
+          body_path: ${{ runner.temp }}/release-notes.md
           files: entity_notes.zip
+          fail_on_unmatched_files: true
           draft: false
           prerelease: false

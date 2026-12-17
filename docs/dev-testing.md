@@ -1,8 +1,25 @@
 # Dev Testing In Home Assistant
 
-This workflow lets you test unreleased changes on a Home Assistant system without manually copying files through VS Code.
+## Testing the 4.0.0 upgrade
 
-It assumes Home Assistant can reach GitHub from the Terminal add-on.
+Use a disposable Home Assistant installation for **4.0.0**. If testing an
+upgrade, first create a full Home Assistant backup and keep a copy outside the
+instance. Review the [upgrade notes](../README.md#upgrading-to-400).
+
+1. Start with a few sample entity, device and device-type notes in 3.8.0.
+   Include one dashboard card and one script that reads a note.
+2. Replace the previous `/config/custom_components/entity_notes` directory with
+   the contents of the release asset `entity_notes.zip`. Check the
+   version in `manifest.json`. Leave `.storage` unchanged.
+3. Restart Home Assistant and hard-refresh the browser. Check the saved notes
+   as an administrator, then run the access and sharing checks below.
+4. If you need to revert, restore the full pre-test backup, restart and refresh
+   the browser. The manual notes restore action merges data only. It cannot undo
+   the installation or restore settings and automations. Returning to 3.8.0 also
+   re-enables its wider note sharing and automatic template rendering.
+
+The GitHub workflow below applies to branches already available on your remote.
+For a published release, use its versioned archive.
 
 ## First-Time Setup
 
@@ -20,7 +37,7 @@ Deploy `main`:
 /config/ha-entity-notes-dev/scripts/ha-deploy-dev.sh main
 ```
 
-Restart Home Assistant or reload the Entity Notes integration, then hard-refresh the browser.
+Restart Home Assistant after replacing integration code, then hard-refresh the browser.
 
 ## Normal Test Cycle
 
@@ -36,7 +53,7 @@ In the Home Assistant Terminal add-on, deploy that branch:
 /config/ha-entity-notes-dev/scripts/ha-deploy-dev.sh your-branch-name
 ```
 
-Then restart Home Assistant or reload the integration, and hard-refresh the browser.
+Then restart Home Assistant and hard-refresh the browser.
 
 ## Test Current Branch Again
 
@@ -84,43 +101,70 @@ CI also installs actual Home Assistant packages in separate environments:
 
 | Home Assistant | Python | Purpose |
 | --- | --- | --- |
-| 2024.12.0 | 3.12 | Advertised minimum; older two-argument storage write hook |
+| 2024.12.0 | 3.12 | Advertised minimum with the older two-argument storage write hook |
 | 2025.12.0 | 3.13 | Newer one-argument storage write hook |
+| 2026.12.2 | 3.14 | December 2026 Home Assistant compatibility |
 
-In an isolated environment with the matching Python version, install the selected
-Home Assistant version and run:
+Use an isolated environment for each row. For the first two versions install
+with `-c tests/ha/constraints.txt`, substituting the version in the table.
 
 ```sh
 python -m pip install -c tests/ha/constraints.txt homeassistant==2024.12.0
 python -m unittest discover -s tests/ha -v
 ```
 
-These tests import the integration and config flow and use real HA storage and
-service registration. They cover disk roundtrips, malformed REST/service input,
-explicit empty notes, backup/restore roundtrips and errors. Write failures are
-injected at the Store I/O hook; no live configuration is touched. HTTP request
-objects are small fakes, so this is not an end-to-end HTTP/browser test. The two
-package versions cover both storage calling conventions, not every intervening
-HA release or frontend version. Keep the existing live UI checks before release.
+Home Assistant 2026.12.2 uses a newer `pycares`. Omit the historical constraint
+in the Python 3.14 environment.
+
+```sh
+python -m pip install homeassistant==2026.12.2
+python -m unittest discover -s tests/ha -v
+```
+
+The tests use real Home Assistant storage, service registration and Recorder
+with temporary data. They cover input validation, direct responses, update
+events, backup limits and failed writes. Run the browser checks below as well.
+
+## Access, templates and action responses
+
+1. Use separate administrator and non-administrator sessions. Check that only
+   the administrator can use the editor, note endpoints, preview and settings.
+   Verify that a non-administrator cannot run read, write, backup or restore
+   actions. Use sample data for all tests.
+2. Run the [direct response example](../README.md#read-notes-from-services)
+   from an administrator script and check `result.note`. Also check an internal
+   automation without a user ID. Confirm the get/list actions no longer raise
+   response events. Edit and delete a note and check that the integration's
+   update events contain only the identifier. Home Assistant can still record
+   action inputs, including note text, separately.
+3. Save a test note containing `{{ 1 + 1 }}`. On both a new install and an
+   upgrade, check that the editor's preview and saved view show it literally.
+   Review all test notes, enable **Render Jinja templates in notes** under
+   **Advanced**, refresh, then check that the preview and saved view show `2`.
+   Turn rendering off before importing unfamiliar data.
 
 ## Dashboard Notes Sensor
 
-After deploying and restarting, check `sensor.entity_notes` in **Developer Tools
-→ States**. Its state should count saved entity plus device notes, with text in
-its `entity_notes` and `device_notes` attributes.
-
-1. Add the Markdown card example from the README using an entity with a note.
-2. Edit that note in its dialog. The card should update without a refresh, even
-   when the total number of notes stays the same.
-3. Test a device note with the device-card example, then delete it. The card
-   should become blank. An entity with no note should also display blank text.
-4. Save a note containing `{{ 1 + 1 }}`. The dashboard should show the expression
-   literally, while the integration's own preview still renders it.
-5. Rename a test entity: its note should move to the new ID in the sensor. Update
-   the card's lookup to the new ID.
-6. Reload the integration and confirm the sensor returns with the same ID and
-   saved notes. If testing backup/restore, use disposable notes or take a fresh
-   backup first; restored text should appear in the card automatically.
+1. Check `sensor.entity_notes` in **Developer Tools → States** immediately
+   after a new installation and an upgrade. Expect the total count of entity,
+   device and device-type notes and three empty note mappings.
+2. In **Advanced → Share notes for selected entities**, select one entity.
+   Check the [example dashboard card](../README.md#add-a-note-to-your-dashboard)
+   and verify that only its raw note text appears on the sensor. Editing the
+   note should update the card even when the count stays the same. Jinja in a
+   published note must remain literal regardless of the editor setting.
+3. Rename the test entity. Check that the note follows it in the editor and
+   the card goes blank. The old ID remains selected until removed. Remove it,
+   select the new ID and update the card. In a separate test with an existing
+   destination note, confirm both records survive and a warning is logged.
+4. In a test instance with disposable notes only, turn on **Share all notes
+   through the dashboard sensor**. Check all three mappings, including hidden
+   notes. Confirm that a non-administrator who can read the sensor can also
+   see the text. Delete the sample device note and check that its card clears.
+5. Disable sharing all notes. Confirm the previous selection takes effect
+   again. Clear the selection and reload the integration. Check that the sensor
+   keeps the same ID and only the count is visible. Restore the sample notes
+   and verify that the mappings remain empty.
 
 Automated HA tests cover platform setup/unload/reload, legacy strings and current
 note records, mutations, failed writes, raw Jinja text and recorder exclusions.
@@ -153,9 +197,9 @@ note appears and can be edited. Check `~~strikethrough~~` and the toolbar too.
 
 ## Device-type notes
 
-Take a Home Assistant backup before deploying this feature: it migrates notes
-storage from version 2 to version 3. Rolling back the integration also requires
-restoring that backup's notes storage.
+Version 4.0.0 keeps the version 3 storage format used by 3.8.0. For an upgrade
+from version 2 storage, test automatic migration with a disposable copy of the
+old data. Retain the full backup for rollback.
 
 1. Confirm existing entity/device notes remain after upgrading and restarting.
 2. Enable **Device-type notes** in Advanced options and hard-refresh. Open a

@@ -1,6 +1,9 @@
 {
   "domain": "entity_notes",
   "name": "Entity Notes",
+  "after_dependencies": [
+    "frontend"
+  ],
   "codeowners": [
     "@martindell"
   ],
