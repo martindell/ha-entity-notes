@@ -37,7 +37,7 @@
             "name": "Avanzado",
             "data": {
               "debug_logging": "Activar el registro de depuración",
-              "max_note_length": "Longitud máxima de la nota (50-2000 caracteres)",
+              "max_note_length": "Longitud máxima de la nota (50-10000 caracteres)",
               "enable_device_notes": "Activar las notas de dispositivos",
               "show_note_on_device_page": "Mostrar las notas en la página del dispositivo",
               "enable_device_type_notes": "Activar las notas por tipo de dispositivo",
@@ -90,7 +90,7 @@
             "name": "Avanzado",
             "data": {
               "debug_logging": "Activar el registro de depuración",
-              "max_note_length": "Longitud máxima de la nota (50-2000 caracteres)",
+              "max_note_length": "Longitud máxima de la nota (50-10000 caracteres)",
               "enable_device_notes": "Activar las notas de dispositivos",
               "show_note_on_device_page": "Mostrar las notas en la página del dispositivo",
               "enable_device_type_notes": "Activar las notas por tipo de dispositivo",
@@ -109,7 +109,7 @@
       }
     },
     "error": {
-      "invalid_max_length": "La longitud máxima de la nota debe estar entre 50 y 2000 caracteres",
+      "invalid_max_length": "La longitud máxima de la nota debe estar entre 50 y 10000 caracteres",
       "upgrade_failed": "No se ha podido actualizar la instalación existente"
     },
     "abort": {
@@ -155,7 +155,7 @@
             "name": "Avanzado",
             "data": {
               "debug_logging": "Activar el registro de depuración",
-              "max_note_length": "Longitud máxima de la nota (50-2000 caracteres)",
+              "max_note_length": "Longitud máxima de la nota (50-10000 caracteres)",
               "enable_device_notes": "Activar las notas de dispositivos",
               "show_note_on_device_page": "Mostrar las notas en la página del dispositivo",
               "enable_device_type_notes": "Activar las notas por tipo de dispositivo",
@@ -174,7 +174,7 @@
       }
     },
     "error": {
-      "invalid_max_length": "La longitud máxima de la nota debe estar entre 50 y 2000 caracteres"
+      "invalid_max_length": "La longitud máxima de la nota debe estar entre 50 y 10000 caracteres"
     }
   }
 }

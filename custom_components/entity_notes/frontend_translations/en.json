@@ -25,6 +25,7 @@
   "prompt_link_text": "Enter link text:",
   "prompt_link_url": "Enter URL:",
   "default_user": "User",
+  "note_too_long": "Note exceeds the maximum length of {max} characters.",
   "save_failed": "Entity Notes: Save failed (HTTP {status}). Your session might have expired. Please reload the page.",
   "save_connection_error": "Entity Notes: Connection error during save. Please check your network connection.",
   "delete_failed": "Entity Notes: Delete failed (HTTP {status}). Your session might have expired. Please reload the page.",

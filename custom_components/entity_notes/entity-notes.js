@@ -62,6 +62,13 @@ function markdownPlaceholder() {
     return localize('markdown_hints');
 }
 
+// Match Python's len(str): count Unicode code points, not UTF-16 units.
+function noteLength(text) {
+    let count = 0;
+    for (const character of text) count++;
+    return count;
+}
+
 class EntityNotesCard extends HTMLElement {
     constructor() {
         super();
@@ -396,7 +403,6 @@ class EntityNotesCard extends HTMLElement {
                 <textarea
                     class="entity-notes-textarea hidden"
                     placeholder=""
-                    maxlength="${maxLength}"
                     rows="1"
                 ></textarea>
                 <div class="entity-notes-shared-warning" style="display:none; font-size:12px; color:var(--secondary-text-color); margin-top:8px;">${localize('device_type_edit_warning')}</div>
@@ -964,6 +970,13 @@ class EntityNotesCard extends HTMLElement {
             return;
         }
 
+        const maxLength = window.entityNotes.maxNoteLength;
+        if (noteLength(text) > maxLength) {
+            clearTimeout(this.previewDebounceTimer);
+            previewDiv.textContent = localize('note_too_long', { max: maxLength });
+            return;
+        }
+
         // Live Jinja2 Rendering: Ask the backend to render if we detect template tags
         if (window.entityNotes.enableTemplates && (text.includes('{{') || text.includes('{%') || text.includes('{#'))) {
             // Immediately show unrendered text so typing doesn't feel sluggish
@@ -1066,14 +1079,14 @@ class EntityNotesCard extends HTMLElement {
     updateCharCount() {
         const textarea = this.shadowRoot.querySelector('.entity-notes-textarea');
         const charCount = this.shadowRoot.querySelector('.entity-notes-char-count');
-        const count = textarea.value.length;
+        const count = noteLength(textarea.value.trim());
         const maxLength = window.entityNotes.maxNoteLength;
 
         charCount.textContent = `${count}/${maxLength}`;
 
         charCount.classList.remove('warning', 'error');
         if (count > maxLength * 0.9) charCount.classList.add('warning');
-        if (count >= maxLength) charCount.classList.add('error');
+        if (count > maxLength) charCount.classList.add('error');
         this.updateCharCountVisibility();
     }
 
@@ -1316,9 +1329,15 @@ class EntityNotesCard extends HTMLElement {
         const textarea = this.shadowRoot.querySelector('.entity-notes-textarea');
         const originalDraft = textarea.value;
         const note = originalDraft.trim();
+        const count = noteLength(note);
+        const maxLength = window.entityNotes.maxNoteLength;
+        if (count > maxLength) {
+            alert(localize('note_too_long', { max: maxLength }));
+            return;
+        }
         this.setWritePending(true);
 
-        debugLog(`Entity Notes: Saving ${type} note (${note.length} characters)`);
+        debugLog(`Entity Notes: Saving ${type} note (${count} characters)`);
 
         try {
             const response = await this.authenticatedFetch(`/api/${apiPath}/${encodeURIComponent(itemId)}${this.typeKey ? `?type_key=${encodeURIComponent(this.typeKey)}` : ''}`, {

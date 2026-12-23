@@ -25,6 +25,7 @@
   "prompt_link_text": "Introduce el texto del enlace:",
   "prompt_link_url": "Introduce la URL:",
   "default_user": "Usuario",
+  "note_too_long": "La nota supera la longitud máxima de {max} caracteres.",
   "save_failed": "Entity Notes: no se ha podido guardar (HTTP {status}). Puede que tu sesión haya caducado. Vuelve a cargar la página.",
   "save_connection_error": "Entity Notes: error de conexión al guardar. Comprueba tu conexión de red.",
   "delete_failed": "Entity Notes: no se ha podido eliminar (HTTP {status}). Puede que tu sesión haya caducado. Vuelve a cargar la página.",
