@@ -5,7 +5,7 @@ from pathlib import Path
 from unittest.mock import AsyncMock, Mock, patch
 
 from aiohttp import web
-from aiohttp.test_utils import make_mocked_request
+from aiohttp.test_utils import TestClient, TestServer, make_mocked_request
 from homeassistant.auth.models import User
 from homeassistant.components.frontend import DATA_EXTRA_MODULE_URL
 from homeassistant.components.http import KEY_HASS
@@ -15,6 +15,7 @@ from homeassistant.helpers.http import KEY_AUTHENTICATED
 
 from custom_components.entity_notes import EntityNotesJSView
 from custom_components.entity_notes.const import DOMAIN, NOTE_STORE_KEYS, STORAGE_KEY
+from custom_components.entity_notes.validation import MAX_NOTE_REQUEST_BYTES, MAX_STORED_NOTE_LENGTH
 from test_sensor import DashboardTestCase
 
 
@@ -44,10 +45,12 @@ class AccessTests(DashboardTestCase):
             req[KEY_AUTHENTICATED] = True
             req["hass_user"] = user
         req.json = AsyncMock(return_value=payload)
+        req.clone = Mock(return_value=req)
         try:
             return await match.handler(req)
         except web.HTTPException as error:
             if error.status in (401, 403):
+                req.clone.assert_not_called()
                 req.json.assert_not_awaited()
             return error
 
@@ -134,6 +137,34 @@ class AccessTests(DashboardTestCase):
         self.assertEqual(settings["excludedEntities"], ["camera.private_room"])
         self.assertEqual(settings["emptyNotePlaceholder"], "Private placeholder")
         self.assertFalse(settings["enableTemplates"])
+
+    async def test_long_note_save_and_preview_have_bounded_http_bodies(self):
+        @web.middleware
+        async def authenticate_test_admin(request, handler):
+            request[KEY_AUTHENTICATED] = True
+            request["hass_user"] = self.admin
+            return await handler(request)
+
+        self.app.middlewares.append(authenticate_test_admin)
+        self.hass.data[DOMAIN]["config"]["max_note_length"] = MAX_STORED_NOTE_LENGTH
+        note = "😀" * MAX_STORED_NOTE_LENGTH
+        body = json.dumps({"note": note}).encode()
+        async with TestClient(TestServer(self.app)) as client:
+            for path in ("/api/device_notes/device1", "/api/entity_notes/render"):
+                async with client.post(path, data=body) as result:
+                    self.assertEqual(result.status, 200)
+                    self.assertEqual((await result.json())["rendered_note"], note)
+                before = self.snapshot()
+                async with client.post(path, json={"note": note + "a"}) as result:
+                    self.assertEqual(result.status, 400)
+                async def oversized_chunks():
+                    for _ in range(3):
+                        yield b" " * (MAX_NOTE_REQUEST_BYTES // 2)
+                async with client.post(path, data=oversized_chunks()) as result:
+                    self.assertEqual(result.status, 413)
+                self.assertEqual(self.snapshot(), before)
+            async with client.get("/api/device_notes/device1") as result:
+                self.assertEqual((await result.json())["note"], note)
 
     async def test_templates_default_off_and_use_only_the_authenticated_identity(self):
         preview = "/api/entity_notes/render"

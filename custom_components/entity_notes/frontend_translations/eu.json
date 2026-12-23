@@ -25,6 +25,7 @@
   "prompt_link_text": "Idatzi estekaren testua:",
   "prompt_link_url": "Idatzi URLa:",
   "default_user": "Erabiltzailea",
+  "note_too_long": "Oharrak gehienezko {max} karaktereko luzera gainditzen du.",
   "save_failed": "Entity Notes: ezin izan da gorde (HTTP {status}). Baliteke saioa iraungi izana. Kargatu berriro orria.",
   "save_connection_error": "Entity Notes: konexio-errorea gordetzean. Egiaztatu sare-konexioa.",
   "delete_failed": "Entity Notes: ezin izan da ezabatu (HTTP {status}). Baliteke saioa iraungi izana. Kargatu berriro orria.",

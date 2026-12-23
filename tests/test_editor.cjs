@@ -32,6 +32,35 @@ for (const role of ['member', 'denied', 'admin']) {
 console.log('PASS: editor starts only after an admin settings request succeeds');
 {
     const note = card();
+    ctx.window.entityNotes.maxNoteLength = 10000;
+    const textarea = note.shadowRoot.querySelector('.entity-notes-textarea');
+    const counter = note.shadowRoot.querySelector('.entity-notes-char-count');
+    const sent = [];
+    const alerts = [];
+    const previousAlert = ctx.alert;
+    ctx.alert = message => alerts.push(message);
+    note.authenticatedFetch = async (_, options) => {
+        const {note: saved} = JSON.parse(options.body);
+        sent.push(saved);
+        return {ok: true, json: async () => ({note: saved})};
+    };
+    note.updateCharCount = ctx.Card.prototype.updateCharCount;
+    const valid = '😀'.repeat(10000);
+    textarea.value = valid;
+    note.updateCharCount();
+    assert.equal(counter.textContent, '10000/10000');
+    await note.saveNote();
+    textarea.value = valid + 'a';
+    await note.saveNote();
+    assert.deepStrictEqual(sent, [valid]);
+    assert.equal(textarea.value, valid + 'a');
+    assert.equal(alerts.length, 1);
+    ctx.alert = previousAlert;
+    delete ctx.window.entityNotes.maxNoteLength;
+    console.log('PASS: emoji count and over-limit draft preservation');
+}
+{
+    const note = card();
     const lines = [];
     const originalConsole = ctx.console;
     ctx.console = {log: line => lines.push(line)};

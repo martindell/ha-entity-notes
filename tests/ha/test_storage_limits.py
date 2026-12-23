@@ -96,7 +96,7 @@ class StorageLimitTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(self.data["device_notes"])
 
     async def test_flat_and_current_backups_survive_lower_editor_limit(self):
-        original = {"sensor.a": "A" * 2000}
+        original = {"sensor.a": "A" * 10_000}
         self.backup.write_text(json.dumps(original))
         await self.call("restore_notes")
         self.assertEqual(self.data["entity_notes"], original)

@@ -37,7 +37,7 @@
             "name": "Aurreratua",
             "data": {
               "debug_logging": "Gaitu arazketa-erregistroa",
-              "max_note_length": "Oharraren gehieneko luzera (50-2000 karaktere)",
+              "max_note_length": "Oharraren gehieneko luzera (50-10000 karaktere)",
               "enable_device_notes": "Gaitu gailuen oharrak",
               "show_note_on_device_page": "Erakutsi oharrak gailuaren orrian",
               "enable_device_type_notes": "Gaitu gailu-motako oharrak",
@@ -90,7 +90,7 @@
             "name": "Aurreratua",
             "data": {
               "debug_logging": "Gaitu arazketa-erregistroa",
-              "max_note_length": "Oharraren gehieneko luzera (50-2000 karaktere)",
+              "max_note_length": "Oharraren gehieneko luzera (50-10000 karaktere)",
               "enable_device_notes": "Gaitu gailuen oharrak",
               "show_note_on_device_page": "Erakutsi oharrak gailuaren orrian",
               "enable_device_type_notes": "Gaitu gailu-motako oharrak",
@@ -109,7 +109,7 @@
       }
     },
     "error": {
-      "invalid_max_length": "Oharraren gehieneko luzerak 50 eta 2000 karaktere artean egon behar du",
+      "invalid_max_length": "Oharraren gehieneko luzerak 50 eta 10000 karaktere artean egon behar du",
       "upgrade_failed": "Ezin izan da lehendik dagoen instalazioa bertsio-berritu"
     },
     "abort": {
@@ -155,7 +155,7 @@
             "name": "Aurreratua",
             "data": {
               "debug_logging": "Gaitu arazketa-erregistroa",
-              "max_note_length": "Oharraren gehieneko luzera (50-2000 karaktere)",
+              "max_note_length": "Oharraren gehieneko luzera (50-10000 karaktere)",
               "enable_device_notes": "Gaitu gailuen oharrak",
               "show_note_on_device_page": "Erakutsi oharrak gailuaren orrian",
               "enable_device_type_notes": "Gaitu gailu-motako oharrak",
@@ -174,7 +174,7 @@
       }
     },
     "error": {
-      "invalid_max_length": "Oharraren gehieneko luzerak 50 eta 2000 karaktere artean egon behar du"
+      "invalid_max_length": "Oharraren gehieneko luzerak 50 eta 10000 karaktere artean egon behar du"
     }
   }
 }

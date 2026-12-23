@@ -54,6 +54,9 @@ class DeviceTypeTests(unittest.IsolatedAsyncioTestCase):
         class Request(dict):
             app = {KEY_HASS: self.hass}
             query = {} if key is None else {'type_key': key}
+            def clone(self, *, client_max_size):
+                return self
+
             async def json(self):
                 return {'note': note}
         request = Request(hass_user=SimpleNamespace(is_admin=True, name="Admin"))

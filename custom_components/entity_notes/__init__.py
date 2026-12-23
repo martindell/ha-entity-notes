@@ -17,7 +17,9 @@ import json
 from pathlib import Path
 
 from .storage_utils import atomic_write_json, read_backup, validate_notes
-from .validation import validate_collection_update, validate_target, validate_note_payload
+from .validation import (
+    MAX_NOTE_REQUEST_BYTES, validate_collection_update, validate_target, validate_note_payload,
+)
 
 from .const import (
     DOMAIN,
@@ -804,7 +806,6 @@ class NotesView(HomeAssistantView):
 
     requires_auth = True
     note_type = None
-    max_body_size = 48 * 1024
 
     def resolve_target(self, request, item_id):
         validate_target(self.note_type, item_id)
@@ -838,7 +839,7 @@ class NotesView(HomeAssistantView):
         hass, user = _admin_request(request, self.note_type)
 
         try:
-            data = await request.json()
+            data = await request.clone(client_max_size=MAX_NOTE_REQUEST_BYTES).json()
             note_input = validate_note_payload(data)
             storage_id, metadata = self.resolve_target(request, item_id)
             note, updated_at = await _set_note(
@@ -973,14 +974,13 @@ class EntityNotesRenderView(HomeAssistantView):
 
     url = "/api/entity_notes/render"
     name = "api:entity_notes_render"
-    max_body_size = 48 * 1024
     requires_auth = True
 
     async def post(self, request):
         """Render a template."""
         hass, user = _admin_request(request)
         try:
-            data = await request.json()
+            data = await request.clone(client_max_size=MAX_NOTE_REQUEST_BYTES).json()
             note = validate_note_payload(data)
             if len(note) > hass.data[DOMAIN]["config"][CONF_MAX_NOTE_LENGTH]:
                 raise ValueError("Preview exceeds the maximum note length")

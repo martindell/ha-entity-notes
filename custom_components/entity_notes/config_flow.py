@@ -11,6 +11,8 @@ from homeassistant.core import callback
 from homeassistant.data_entry_flow import FlowResult, section
 from homeassistant.helpers import selector
 
+from .validation import MAX_STORED_NOTE_LENGTH
+
 from .const import (
     DOMAIN,
     CONF_DEBUG_LOGGING,
@@ -98,7 +100,7 @@ SECTION_CONFIG = [
          selector.EntitySelector(selector.EntitySelectorConfig(multiple=True))),
         (CONF_ENABLE_TEMPLATES, DEFAULT_ENABLE_TEMPLATES, bool),
         (CONF_DEBUG_LOGGING, DEFAULT_DEBUG_LOGGING, bool),
-        (CONF_MAX_NOTE_LENGTH, DEFAULT_MAX_NOTE_LENGTH, vol.All(int, vol.Range(min=50, max=2000))),
+        (CONF_MAX_NOTE_LENGTH, DEFAULT_MAX_NOTE_LENGTH, vol.All(int, vol.Range(min=50, max=MAX_STORED_NOTE_LENGTH))),
     ]),
 ]
 
@@ -142,7 +144,7 @@ def validate_options(user_input: dict[str, Any]) -> dict[str, str]:
     errors = {}
     advanced_data = user_input.get(SECTION_ADVANCED, user_input)
     max_length = advanced_data.get(CONF_MAX_NOTE_LENGTH, DEFAULT_MAX_NOTE_LENGTH)
-    if max_length < 50 or max_length > 2000:
+    if not 50 <= max_length <= MAX_STORED_NOTE_LENGTH:
         errors[CONF_MAX_NOTE_LENGTH] = "invalid_max_length"
     return errors
 

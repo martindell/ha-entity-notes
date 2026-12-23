@@ -8,7 +8,10 @@ MAX_ID_LENGTH = 255
 MAX_TYPE_KEY_LENGTH = 4096
 MAX_NOTE_COUNT = 10_000
 MAX_COLLECTION_BYTES = 4 * 1024 * 1024
-MAX_STORED_NOTE_LENGTH = 2000  # Maximum supported setting, even after a user lowers it.
+MAX_STORED_NOTE_LENGTH = 10_000  # Maximum supported setting, even after a user lowers it.
+# Allow twelve JSON bytes per code point (a fully escaped surrogate pair)
+# plus room for request metadata.
+MAX_NOTE_REQUEST_BYTES = 128 * 1024
 
 
 def validate_target(note_type, item_id):

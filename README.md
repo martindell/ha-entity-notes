@@ -378,7 +378,7 @@ Options are grouped into three sections in the integration settings.
 | Render Jinja templates in notes | `false` | Evaluate trusted templates in note dialogs, previews and API rendering. Review existing and restored notes before enabling. |
 | Show notes on the device page | `true` | Display enabled device/device-type notes above the device information card. Empty individual device notes stay hidden (create notes via the pencil icon); enabled device-type notes remain visible when empty. |
 | Debug logging | `false` | Enable detailed logs for troubleshooting |
-| Maximum note length | `200` | Character limit for each note, from 50 to 2000 |
+| Maximum note length | `200` | Character limit for each note, from 50 to 10,000. All notes share a 4 MiB limit. |
 
 ## Services
 

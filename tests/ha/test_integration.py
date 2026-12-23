@@ -22,7 +22,7 @@ from custom_components.entity_notes import (
 )
 import custom_components.entity_notes as integration
 from custom_components.entity_notes.config_flow import (
-    build_options_schema, normalize_options, EntityNotesOptionsFlow,
+    build_options_schema, normalize_options, validate_options, EntityNotesOptionsFlow,
 )
 
 class IntegrationTests(unittest.IsolatedAsyncioTestCase):
@@ -47,6 +47,9 @@ class IntegrationTests(unittest.IsolatedAsyncioTestCase):
     def request(self, data):
         class Request(dict):
             app = {KEY_HASS: self.hass}
+            def clone(self, *, client_max_size):
+                return self
+
             async def json(self):
                 return data
         return Request(hass_user=SimpleNamespace(is_admin=True, name="Admin"))
@@ -58,6 +61,16 @@ class IntegrationTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(values['display']['excluded_entities'], [])
         self.assertNotIn('excluded_entity_patterns', values['display'])
         self.assertEqual(normalize_options(values)['excluded_entity_patterns'], '')
+
+    async def test_max_note_length_option_accepts_10000_and_rejects_more(self):
+        schema = build_options_schema()
+        options = {"display": {}, "behaviour": {}, "advanced": {"max_note_length": 10_000}}
+        self.assertEqual(normalize_options(schema(options))["max_note_length"], 10_000)
+        self.assertEqual(validate_options(options), {})
+        options["advanced"]["max_note_length"] = 10_001
+        with self.assertRaises(vol.Invalid):
+            schema(options)
+        self.assertEqual(validate_options(options), {"max_note_length": "invalid_max_length"})
 
     async def test_excluded_entities_options_roundtrip_and_clear(self):
         selected = ['camera.front_door', 'climate.office']

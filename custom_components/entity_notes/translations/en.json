@@ -37,7 +37,7 @@
             "name": "Advanced",
             "data": {
               "debug_logging": "Enable debug logging",
-              "max_note_length": "Maximum note length (50-2000 characters)",
+              "max_note_length": "Maximum note length (50-10000 characters)",
               "enable_device_notes": "Enable device notes",
               "show_note_on_device_page": "Show notes on the device page",
               "enable_device_type_notes": "Enable device-type notes",
@@ -90,7 +90,7 @@
             "name": "Advanced",
             "data": {
               "debug_logging": "Enable debug logging",
-              "max_note_length": "Maximum note length (50-2000 characters)",
+              "max_note_length": "Maximum note length (50-10000 characters)",
               "enable_device_notes": "Enable device notes",
               "show_note_on_device_page": "Show notes on the device page",
               "enable_device_type_notes": "Enable device-type notes",
@@ -109,7 +109,7 @@
       }
     },
     "error": {
-      "invalid_max_length": "Maximum note length must be between 50 and 2000 characters",
+      "invalid_max_length": "Maximum note length must be between 50 and 10000 characters",
       "upgrade_failed": "Failed to upgrade existing installation"
     },
     "abort": {
@@ -155,7 +155,7 @@
             "name": "Advanced",
             "data": {
               "debug_logging": "Enable debug logging",
-              "max_note_length": "Maximum note length (50-2000 characters)",
+              "max_note_length": "Maximum note length (50-10000 characters)",
               "enable_device_notes": "Enable device notes",
               "show_note_on_device_page": "Show notes on the device page",
               "enable_device_type_notes": "Enable device-type notes",
@@ -174,7 +174,7 @@
       }
     },
     "error": {
-      "invalid_max_length": "Maximum note length must be between 50 and 2000 characters"
+      "invalid_max_length": "Maximum note length must be between 50 and 10000 characters"
     }
   }
 }
