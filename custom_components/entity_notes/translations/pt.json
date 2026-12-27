@@ -1,0 +1,180 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Configuração do Entity Notes",
+        "description": "{description}",
+        "sections": {
+          "display": {
+            "name": "Apresentação",
+            "data": {
+              "hide_markdown_toolbar": "Ocultar a barra de formatação markdown",
+              "hide_markdown_placeholder": "Ocultar o texto de exemplo do markdown",
+              "hide_preview_button": "Ocultar o botão Pré-visualizar",
+              "hide_markdown_hints": "Usar um campo de nota vazio compacto até ser clicado",
+              "empty_note_placeholder": "Texto personalizado para nota vazia",
+              "hide_last_modified": "Ocultar a data da última modificação",
+              "excluded_entities": "Ocultar as notas em Mais informações para estas entidades",
+              "excluded_entity_patterns": "Padrões adicionais de ID de entidade"
+            },
+            "data_description": {
+              "excluded_entities": "Só oculta o editor; as notas guardadas não são eliminadas. Remove uma entidade desta lista para voltar a mostrar a sua nota.",
+              "excluded_entity_patterns": "Introduz padrões separados por vírgulas. Correspondem a IDs de entidade completos, não aos nomes apresentados. * corresponde a quaisquer caracteres; ? corresponde a um. Exemplo: camera.*, *.*_ble"
+            }
+          },
+          "behaviour": {
+            "name": "Comportamento",
+            "data": {
+              "hide_buttons_when_empty": "Ocultar os botões Guardar/Eliminar quando não há nota",
+              "hide_buttons_until_focus": "Ocultar os botões, exceto quando a área de texto tem o foco",
+              "hide_char_count_until_focus": "Ocultar a contagem de caracteres, exceto quando a área de texto tem o foco",
+              "confirm_delete": "Pedir confirmação antes de eliminar uma nota",
+              "delete_notes_with_entity": "Eliminar automaticamente as notas quando as entidades são removidas",
+              "delete_notes_with_device": "Eliminar automaticamente as notas quando os dispositivos são removidos"
+            }
+          },
+          "advanced": {
+            "name": "Avançado",
+            "data": {
+              "debug_logging": "Ativar o registo de depuração",
+              "max_note_length": "Tamanho máximo da nota (50-10000 caracteres)",
+              "enable_device_notes": "Ativar as notas de dispositivos",
+              "show_note_on_device_page": "Mostrar as notas na página do dispositivo",
+              "enable_device_type_notes": "Ativar as notas por tipo de dispositivo",
+              "share_dashboard_notes": "Partilhar todas as notas através do sensor do painel",
+              "dashboard_entities": "Partilhar as notas das entidades selecionadas",
+              "enable_templates": "Processar modelos Jinja nas notas"
+            },
+            "data_description": {
+              "enable_device_type_notes": "Partilha as notas entre dispositivos com o mesmo fabricante e modelo. Desativar esta opção não elimina as notas por tipo de dispositivo já guardadas.",
+              "share_dashboard_notes": "Quem puder ler o sensor pode ler todas as notas de entidades, de dispositivos e por tipo de dispositivo, incluindo as notas ocultas. Isto substitui a seleção abaixo.",
+              "dashboard_entities": "Quando a partilha de todas as notas está desativada, quem puder ler o sensor pode ler as notas destes IDs de entidade. Deixa a lista vazia para mostrar só o número total.",
+              "enable_templates": "Os modelos podem ler o estado do Home Assistant. Revê as notas guardadas e restauradas antes de ativares esta opção. O markdown funciona mesmo com os modelos desativados."
+            }
+          }
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigurar o Entity Notes",
+        "description": "{description}",
+        "sections": {
+          "display": {
+            "name": "Apresentação",
+            "data": {
+              "hide_markdown_toolbar": "Ocultar a barra de formatação markdown",
+              "hide_markdown_placeholder": "Ocultar o texto de exemplo do markdown",
+              "hide_preview_button": "Ocultar o botão Pré-visualizar",
+              "hide_markdown_hints": "Usar um campo de nota vazio compacto até ser clicado",
+              "empty_note_placeholder": "Texto personalizado para nota vazia",
+              "hide_last_modified": "Ocultar a data da última modificação",
+              "excluded_entities": "Ocultar as notas em Mais informações para estas entidades",
+              "excluded_entity_patterns": "Padrões adicionais de ID de entidade"
+            },
+            "data_description": {
+              "excluded_entities": "Só oculta o editor; as notas guardadas não são eliminadas. Remove uma entidade desta lista para voltar a mostrar a sua nota.",
+              "excluded_entity_patterns": "Introduz padrões separados por vírgulas. Correspondem a IDs de entidade completos, não aos nomes apresentados. * corresponde a quaisquer caracteres; ? corresponde a um. Exemplo: camera.*, *.*_ble"
+            }
+          },
+          "behaviour": {
+            "name": "Comportamento",
+            "data": {
+              "hide_buttons_when_empty": "Ocultar os botões quando não há nota",
+              "hide_buttons_until_focus": "Ocultar os botões, exceto quando a área de texto tem o foco",
+              "hide_char_count_until_focus": "Ocultar a contagem de caracteres, exceto quando a área de texto tem o foco",
+              "confirm_delete": "Pedir confirmação antes de eliminar uma nota",
+              "delete_notes_with_entity": "Eliminar automaticamente as notas quando as entidades são removidas",
+              "delete_notes_with_device": "Eliminar automaticamente as notas quando os dispositivos são removidos"
+            }
+          },
+          "advanced": {
+            "name": "Avançado",
+            "data": {
+              "debug_logging": "Ativar o registo de depuração",
+              "max_note_length": "Tamanho máximo da nota (50-10000 caracteres)",
+              "enable_device_notes": "Ativar as notas de dispositivos",
+              "show_note_on_device_page": "Mostrar as notas na página do dispositivo",
+              "enable_device_type_notes": "Ativar as notas por tipo de dispositivo",
+              "share_dashboard_notes": "Partilhar todas as notas através do sensor do painel",
+              "dashboard_entities": "Partilhar as notas das entidades selecionadas",
+              "enable_templates": "Processar modelos Jinja nas notas"
+            },
+            "data_description": {
+              "enable_device_type_notes": "Partilha as notas entre dispositivos com o mesmo fabricante e modelo. Desativar esta opção não elimina as notas por tipo de dispositivo já guardadas.",
+              "share_dashboard_notes": "Quem puder ler o sensor pode ler todas as notas de entidades, de dispositivos e por tipo de dispositivo, incluindo as notas ocultas. Isto substitui a seleção abaixo.",
+              "dashboard_entities": "Quando a partilha de todas as notas está desativada, quem puder ler o sensor pode ler as notas destes IDs de entidade. Deixa a lista vazia para mostrar só o número total.",
+              "enable_templates": "Os modelos podem ler o estado do Home Assistant. Revê as notas guardadas e restauradas antes de ativares esta opção. O markdown funciona mesmo com os modelos desativados."
+            }
+          }
+        }
+      }
+    },
+    "error": {
+      "invalid_max_length": "O tamanho máximo da nota tem de estar entre 50 e 10000 caracteres",
+      "upgrade_failed": "Falha ao atualizar a instalação existente"
+    },
+    "abort": {
+      "already_configured": "O Entity Notes já está configurado. Usa as opções da integração existente para alterar as definições.",
+      "reconfigure_successful": "Configuração atualizada com sucesso"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opções do Entity Notes",
+        "description": "{description}\n\nNota: depois de guardares, recarrega a integração e faz uma atualização forçada do navegador (Ctrl+Shift+R / Cmd+Shift+R) para as alterações de apresentação terem efeito.",
+        "sections": {
+          "display": {
+            "name": "Apresentação",
+            "data": {
+              "hide_markdown_toolbar": "Ocultar a barra de formatação markdown",
+              "hide_markdown_placeholder": "Ocultar o texto de exemplo do markdown",
+              "hide_preview_button": "Ocultar o botão Pré-visualizar",
+              "hide_markdown_hints": "Usar um campo de nota vazio compacto até ser clicado",
+              "empty_note_placeholder": "Texto personalizado para nota vazia",
+              "hide_last_modified": "Ocultar a data da última modificação",
+              "excluded_entities": "Ocultar as notas em Mais informações para estas entidades",
+              "excluded_entity_patterns": "Padrões adicionais de ID de entidade"
+            },
+            "data_description": {
+              "excluded_entities": "Só oculta o editor; as notas guardadas não são eliminadas. Remove uma entidade desta lista para voltar a mostrar a sua nota.",
+              "excluded_entity_patterns": "Introduz padrões separados por vírgulas. Correspondem a IDs de entidade completos, não aos nomes apresentados. * corresponde a quaisquer caracteres; ? corresponde a um. Exemplo: camera.*, *.*_ble"
+            }
+          },
+          "behaviour": {
+            "name": "Comportamento",
+            "data": {
+              "hide_buttons_when_empty": "Ocultar os botões quando não há nota",
+              "hide_buttons_until_focus": "Ocultar os botões, exceto quando a área de texto tem o foco",
+              "hide_char_count_until_focus": "Ocultar a contagem de caracteres, exceto quando a área de texto tem o foco",
+              "confirm_delete": "Pedir confirmação antes de eliminar uma nota",
+              "delete_notes_with_entity": "Eliminar automaticamente as notas quando as entidades são removidas",
+              "delete_notes_with_device": "Eliminar automaticamente as notas quando os dispositivos são removidos"
+            }
+          },
+          "advanced": {
+            "name": "Avançado",
+            "data": {
+              "debug_logging": "Ativar o registo de depuração",
+              "max_note_length": "Tamanho máximo da nota (50-10000 caracteres)",
+              "enable_device_notes": "Ativar as notas de dispositivos",
+              "show_note_on_device_page": "Mostrar as notas na página do dispositivo",
+              "enable_device_type_notes": "Ativar as notas por tipo de dispositivo",
+              "share_dashboard_notes": "Partilhar todas as notas através do sensor do painel",
+              "dashboard_entities": "Partilhar as notas das entidades selecionadas",
+              "enable_templates": "Processar modelos Jinja nas notas"
+            },
+            "data_description": {
+              "enable_device_type_notes": "Partilha as notas entre dispositivos com o mesmo fabricante e modelo. Desativar esta opção não elimina as notas por tipo de dispositivo já guardadas.",
+              "share_dashboard_notes": "Quem puder ler o sensor pode ler todas as notas de entidades, de dispositivos e por tipo de dispositivo, incluindo as notas ocultas. Isto substitui a seleção abaixo.",
+              "dashboard_entities": "Quando a partilha de todas as notas está desativada, quem puder ler o sensor pode ler as notas destes IDs de entidade. Deixa a lista vazia para mostrar só o número total.",
+              "enable_templates": "Os modelos podem ler o estado do Home Assistant. Revê as notas guardadas e restauradas antes de ativares esta opção. O markdown funciona mesmo com os modelos desativados."
+            }
+          }
+        }
+      }
+    },
+    "error": {
+      "invalid_max_length": "O tamanho máximo da nota tem de estar entre 50 e 10000 caracteres"
+    }
+  }
+}
