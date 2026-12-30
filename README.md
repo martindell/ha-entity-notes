@@ -108,6 +108,28 @@ fails, select **Retry** before editing.
 
 Device notes work in the same way from device dialogs.
 
+### Show device notes on entities
+
+Open **Settings → Devices & services → Entity Notes → Configure → Advanced** and
+turn on **Show device notes on entities**. It is off by default, including after
+an upgrade. Hard-refresh Home Assistant after changing the setting.
+
+An entity’s **More info** shows one note, in this order:
+
+1. The entity’s own note, if it has one.
+2. A note saved to its linked device, if **Enable device notes** is on.
+3. A shared note for its device’s manufacturer and model, if **Enable device-type notes** is on.
+
+For example, save battery instructions once as a device-type note, and both the
+temperature and humidity entities can display them. An entity without a linked
+device cannot inherit a note, and excluded entities still do not show a note card.
+
+An inherited note is read-only in More info. **View device** opens the source
+device, and **Add entity note** creates an override for this entity alone.
+Deleting the override reveals the inherited note again. Nothing is copied or
+deleted on the device, and the setting does not change dashboard or automation
+sharing.
+
 ### Device-type notes
 
 <p align="center">
@@ -372,7 +394,7 @@ Options are grouped into three sections in the integration settings.
 | Option | Default | Description |
 | --- | --- | --- |
 | Enable device notes | `true` | Enable the individual device editor and its REST endpoints |
-| Show device notes on entities | `false` | If the entity has no note, show its individual device note, then its shared device-type note, in More Info. The source note type must be enabled and the inherited note is read-only. |
+| [Show device notes on entities](#show-device-notes-on-entities) | `false` | If the entity has no note, show its individual device note, then its shared device-type note, in More Info. The source note type must be enabled and the inherited note is read-only. |
 | Enable device-type notes | `false` | Share notes across devices with the same manufacturer and model |
 | Share notes for selected entities | none | Publish raw notes for exact entity IDs to readers of `sensor.entity_notes`. Review selections after renaming or reusing IDs. |
 | Share all notes through the dashboard sensor | `false` | Publish all saved note text to sensor readers, overriding the selection. |
