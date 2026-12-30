@@ -372,6 +372,7 @@ Options are grouped into three sections in the integration settings.
 | Option | Default | Description |
 | --- | --- | --- |
 | Enable device notes | `true` | Enable the individual device editor and its REST endpoints |
+| Show device notes on entities | `false` | If the entity has no note, show its individual device note, then its shared device-type note, in More Info. The source note type must be enabled and the inherited note is read-only. |
 | Enable device-type notes | `false` | Share notes across devices with the same manufacturer and model |
 | Share notes for selected entities | none | Publish raw notes for exact entity IDs to readers of `sensor.entity_notes`. Review selections after renaming or reusing IDs. |
 | Share all notes through the dashboard sensor | `false` | Publish all saved note text to sensor readers, overriding the selection. |

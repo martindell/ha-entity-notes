@@ -32,6 +32,77 @@ for (const role of ['member', 'denied', 'admin']) {
 console.log('PASS: editor starts only after an admin settings request succeeds');
 {
     const note = card();
+    const settings = ctx.window.entityNotes;
+    Object.assign(settings, {inheritDeviceNotes:true, enableDeviceNotes:true, maxNoteLength:10000, confirmDelete:true});
+    for (const type of ['device', 'device_type']) {
+        const deviceCard = card();
+        deviceCard.getAttribute = name => ({type, 'device-id':'device-1'})[name] ?? null;
+        deviceCard.render();
+        assert(!deviceCard.shadowRoot.innerHTML.includes('class="entity-notes-inherited"'));
+        assert(!deviceCard.shadowRoot.innerHTML.includes('class="entity-notes-override-hint"'));
+    }
+    note.render();
+    assert(note.shadowRoot.innerHTML.includes('class="entity-notes-inherited" hidden'));
+    assert(note.shadowRoot.innerHTML.includes('class="entity-notes-override-hint" hidden'));
+    assert(!note.shadowRoot.innerHTML.includes('inherited_read_only'));
+    settings.translations.en = JSON.parse(fs.readFileSync('custom_components/entity_notes/frontend_translations/en.json','utf8'));
+    const requests = [];
+    let own = '';
+    note.authenticatedFetch = async (url, options) => {
+        requests.push([url, options?.method]);
+        if (options?.method === 'POST') own = JSON.parse(options.body).note;
+        if (options?.method === 'DELETE') own = '';
+        return {ok:true,json:async()=>own ? {note:own,has_device_fallback:true} : {note:'',inherited_device_note:{
+            device_id:'device-1',device_name:'Pack $& <test>',rendered_note:'Device maintenance note'}}};
+    };
+    const el = selector => note.shadowRoot.querySelector(selector);
+    let addOverride;
+    el('.entity-notes-add-override').addEventListener = (_, listener) => { addOverride = listener; };
+    note.setupEventListeners();
+    await note.loadNote();
+    assert.equal(note.showingInherited,true);
+    assert.equal(el('.entity-notes-inherited-title').textContent,'Device note from Pack $& <test>');
+    assert.equal(el('.entity-notes-source-device').href,'/config/devices/device/device-1');
+    assert.equal(el('.entity-notes-textarea').value,'');
+    note.switchToEditMode();
+    assert.equal(note.isEditing,false);
+    await note.saveNote();
+    await note.deleteNote();
+    assert.equal(requests.length,1);
+    addOverride();
+    assert.equal(note.showingInherited,false);
+    assert.equal(note.isEditing,true);
+    assert.equal(el('.entity-notes-textarea').value,'');
+    el('.entity-notes-textarea').value = 'Entity override';
+    await note.saveNote();
+    assert.equal(note.hasExistingNote,true);
+    ctx.confirm = message => { assert.equal(message,'Delete this entity note? The device note will be shown again.'); return true; };
+    await note.deleteNote();
+    assert.equal(note.showingInherited,true);
+    assert.equal(el('.entity-notes-textarea').value,'');
+    assert.deepStrictEqual(requests, [
+        ['/api/entity_notes/sensor.test?include_device_note=1',undefined],
+        ['/api/entity_notes/sensor.test','POST'],
+        ['/api/entity_notes/sensor.test','DELETE'],
+        ['/api/entity_notes/sensor.test?include_device_note=1',undefined],
+    ]);
+    settings.enableDeviceNotes = false;
+    settings.enableDeviceTypeNotes = true;
+    note.authenticatedFetch = async (url) => {
+        assert(url.endsWith('?include_device_note=1'));
+        return {ok:true,json:async()=>({note:'',inherited_device_note:{source:'device_type',manufacturer:'Example',
+            model:'Model X',device_id:'device-1',device_name:'Pack',rendered_note:'Shared note'}})};
+    };
+    await note.loadNote();
+    assert.equal(note.showingInherited,true);
+    assert.equal(el('.entity-notes-inherited-title').textContent,'Device-type note');
+    for (const key of ['inheritDeviceNotes','enableDeviceNotes','enableDeviceTypeNotes','maxNoteLength','confirmDelete']) delete settings[key];
+    delete settings.translations.en;
+    delete ctx.confirm;
+    console.log('PASS: inherited display is read-only, an override starts blank, and deletion restores inheritance');
+}
+{
+    const note = card();
     ctx.window.entityNotes.maxNoteLength = 10000;
     const textarea = note.shadowRoot.querySelector('.entity-notes-textarea');
     const counter = note.shadowRoot.querySelector('.entity-notes-char-count');
@@ -95,7 +166,7 @@ console.log('PASS: request URLs omit user names and debug logs omit the draft');
 }
 console.log('PASS: disabled templates preview locally as text');
 let c=card();c.shadowRoot.querySelector('.entity-notes-textarea').value='saved A';c.initialState='saved A';c.renderedNote='saved A';c.switchToEditMode();c.shadowRoot.querySelector('.entity-notes-textarea').value='unsaved B';c.switchToViewMode();c.switchToEditMode();c.switchToViewMode();assert.equal(c.shadowRoot.querySelector('.entity-notes-view').innerHTML,'unsaved B');assert.equal(c.initialState,'saved A');console.log('PASS: repeated edit/blur preserves draft rendering and saved baseline');
-c=card();ctx.window.entityNotes.hideMarkdownPlaceholder=true;ctx.window.entityNotes.emptyNotePlaceholder='Use "notes" <here>';c.render();assert(!c.shadowRoot.innerHTML.includes('placeholder="Use'));assert.equal(c.shadowRoot.querySelector('.entity-notes-textarea').placeholder,'Use "notes" <here>');assert(c.shadowRoot.innerHTML.includes(':host([context="device-page"]) .entity-notes-container'));assert(c.shadowRoot.innerHTML.includes(':host([context="device-page"]) .entity-notes-view'));console.log('PASS: custom placeholder assigned as text');
+c=card();ctx.window.entityNotes.hideMarkdownPlaceholder=true;ctx.window.entityNotes.emptyNotePlaceholder='Use "notes" <here>';c.render();assert(!c.shadowRoot.innerHTML.includes('placeholder="Use'));assert.equal(c.shadowRoot.querySelector('.entity-notes-textarea').placeholder,'Use "notes" <here>');assert(c.shadowRoot.innerHTML.includes(':host([context="device-page"]) .entity-notes-container'));assert(c.shadowRoot.innerHTML.includes('class="entity-notes-view entity-notes-formatted hidden"'));console.log('PASS: custom placeholder assigned as text');
 assert.equal(c.renderMarkdown('<img src=x onerror=alert(1)>'), '&lt;img src=x onerror=alert(1)&gt;');
 for (const url of ['javascript:alert(1)', 'JaVaScRiPt:alert(1)', 'data:text/html,test', 'file:///test']) {
     assert.equal(c.renderMarkdown('[<label>](' + url + ')'), '&lt;label&gt;');

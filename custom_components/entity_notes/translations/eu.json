@@ -39,6 +39,7 @@
               "debug_logging": "Gaitu arazketa-erregistroa",
               "max_note_length": "Oharraren gehieneko luzera (50-10000 karaktere)",
               "enable_device_notes": "Gaitu gailuen oharrak",
+              "inherit_device_notes": "Erakutsi gailuaren oharrak entitateetan",
               "show_note_on_device_page": "Erakutsi oharrak gailuaren orrian",
               "enable_device_type_notes": "Gaitu gailu-motako oharrak",
               "share_dashboard_notes": "Partekatu ohar guztiak aginte-paneleko sentsorearen bidez",
@@ -46,6 +47,7 @@
               "enable_templates": "Prozesatu Jinja txantiloiak oharretan"
             },
             "data_description": {
+              "inherit_device_notes": "Entitateak bere oharrik ez badu, erakutsi gailuaren oharra lehenik, eta gero gailu motaren ohar partekatua, Informazio gehiago atalean. Iturburuak gaituta egon behar du.",
               "enable_device_type_notes": "Fabrikatzaile eta modelo bera duten gailuen artean partekatzen ditu oharrak. Aukera hau desgaitzen baduzu, ez da gordetako gailu-motako oharrik ezabatuko.",
               "share_dashboard_notes": "Sentsorea irakur dezakeen edonork entitateen, gailuen eta gailu-moten ohar guztiak irakur ditzake, baita ezkutukoak ere. Aukera honek beheko hautapena baliogabetzen du.",
               "dashboard_entities": "Ohar guztiak partekatzea desgaituta dagoenean, sentsorea irakur dezakeen edonork entitate-ID hauen oharrak irakur ditzake. Utzi zerrenda hutsik guztizko kopurua soilik erakusteko.",
@@ -92,6 +94,7 @@
               "debug_logging": "Gaitu arazketa-erregistroa",
               "max_note_length": "Oharraren gehieneko luzera (50-10000 karaktere)",
               "enable_device_notes": "Gaitu gailuen oharrak",
+              "inherit_device_notes": "Erakutsi gailuaren oharrak entitateetan",
               "show_note_on_device_page": "Erakutsi oharrak gailuaren orrian",
               "enable_device_type_notes": "Gaitu gailu-motako oharrak",
               "share_dashboard_notes": "Partekatu ohar guztiak aginte-paneleko sentsorearen bidez",
@@ -99,6 +102,7 @@
               "enable_templates": "Prozesatu Jinja txantiloiak oharretan"
             },
             "data_description": {
+              "inherit_device_notes": "Entitateak bere oharrik ez badu, erakutsi gailuaren oharra lehenik, eta gero gailu motaren ohar partekatua, Informazio gehiago atalean. Iturburuak gaituta egon behar du.",
               "enable_device_type_notes": "Fabrikatzaile eta modelo bera duten gailuen artean partekatzen ditu oharrak. Aukera hau desgaitzen baduzu, ez da gordetako gailu-motako oharrik ezabatuko.",
               "share_dashboard_notes": "Sentsorea irakur dezakeen edonork entitateen, gailuen eta gailu-moten ohar guztiak irakur ditzake, baita ezkutukoak ere. Aukera honek beheko hautapena baliogabetzen du.",
               "dashboard_entities": "Ohar guztiak partekatzea desgaituta dagoenean, sentsorea irakur dezakeen edonork entitate-ID hauen oharrak irakur ditzake. Utzi zerrenda hutsik guztizko kopurua soilik erakusteko.",
@@ -157,6 +161,7 @@
               "debug_logging": "Gaitu arazketa-erregistroa",
               "max_note_length": "Oharraren gehieneko luzera (50-10000 karaktere)",
               "enable_device_notes": "Gaitu gailuen oharrak",
+              "inherit_device_notes": "Erakutsi gailuaren oharrak entitateetan",
               "show_note_on_device_page": "Erakutsi oharrak gailuaren orrian",
               "enable_device_type_notes": "Gaitu gailu-motako oharrak",
               "share_dashboard_notes": "Partekatu ohar guztiak aginte-paneleko sentsorearen bidez",
@@ -164,6 +169,7 @@
               "enable_templates": "Prozesatu Jinja txantiloiak oharretan"
             },
             "data_description": {
+              "inherit_device_notes": "Entitateak bere oharrik ez badu, erakutsi gailuaren oharra lehenik, eta gero gailu motaren ohar partekatua, Informazio gehiago atalean. Iturburuak gaituta egon behar du.",
               "enable_device_type_notes": "Fabrikatzaile eta modelo bera duten gailuen artean partekatzen ditu oharrak. Aukera hau desgaitzen baduzu, ez da gordetako gailu-motako oharrik ezabatuko.",
               "share_dashboard_notes": "Sentsorea irakur dezakeen edonork entitateen, gailuen eta gailu-moten ohar guztiak irakur ditzake, baita ezkutukoak ere. Aukera honek beheko hautapena baliogabetzen du.",
               "dashboard_entities": "Ohar guztiak partekatzea desgaituta dagoenean, sentsorea irakur dezakeen edonork entitate-ID hauen oharrak irakur ditzake. Utzi zerrenda hutsik guztizko kopurua soilik erakusteko.",
