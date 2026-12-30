@@ -41,10 +41,21 @@ function localize(key, replacements) {
     let str = strings[key] ?? translations['en']?.[key] ?? key;
     if (replacements) {
         for (const [k, v] of Object.entries(replacements)) {
-            str = str.replace(`{${k}}`, v);
+            str = str.replace(`{${k}}`, () => v);
         }
     }
     return str;
+}
+
+function deviceTypeNoteTitle() {
+    const title = localize('device_type_notes');
+    // Configuration responses may still contain the cached English label.
+    return title === 'Device-type notes' ? 'Device-type note' : title;
+}
+
+function addEntityNoteLabel() {
+    const label = localize('inherited_add_entity');
+    return label === 'Add note for this entity' ? 'Add entity note' : label;
 }
 
 function emptyNotePlaceholder() {
@@ -161,14 +172,7 @@ class EntityNotesCard extends HTMLElement {
                     border-radius: var(--ha-card-border-radius, 12px);
                     border: 1px solid var(--ha-card-border-color, var(--divider-color, #e0e0e0));
                 }
-                /* The read-only note view blends into the card (no box in a box);
-                   the edit textarea keeps its border so editing looks distinct. */
-                :host([context="device-page"]) .entity-notes-view {
-                    border: none;
-                    background: transparent;
-                    padding: 6px 0;
-                }
-                .entity-notes-view, .entity-notes-live-preview {
+                .entity-notes-formatted {
                     width: 100%;
                     min-height: 36px;
                     padding: 6px 8px;
@@ -179,10 +183,12 @@ class EntityNotesCard extends HTMLElement {
                     box-sizing: border-box;
                     word-wrap: break-word;
                 }
-                .entity-notes-view {
+                .entity-notes-view, .entity-notes-inherited-body {
                     border: 1px solid var(--divider-color, #e0e0e0);
-                    background: var(--primary-background-color, white);
+                    background: var(--primary-background-color, #f5f5f5);
                     color: var(--primary-text-color, black);
+                }
+                .entity-notes-view {
                     cursor: text;
                     order: 1;
                 }
@@ -196,35 +202,64 @@ class EntityNotesCard extends HTMLElement {
                     margin-top: 8px;
                     order: 4;
                 }
-                .entity-notes-view a, .entity-notes-live-preview a {
+                .entity-notes-formatted a {
                     color: var(--primary-color, #03a9f4);
                     text-decoration: underline;
                 }
-                .entity-notes-view a:hover, .entity-notes-live-preview a:hover {
+                .entity-notes-formatted a:hover {
                     color: var(--accent-color, #0288d1);
                 }
-                .entity-notes-view ul, .entity-notes-live-preview ul,
-                .entity-notes-view ol, .entity-notes-live-preview ol {
+                .entity-notes-formatted ul, .entity-notes-formatted ol {
                     margin: 4px 0;
                     padding-left: 20px;
                 }
-                .entity-notes-view li, .entity-notes-live-preview li {
+                .entity-notes-formatted li {
                     margin: 2px 0;
                 }
-                .entity-notes-view h1, .entity-notes-live-preview h1 {
+                .entity-notes-formatted h1 {
                     font-size: 1.1em;
                     font-weight: bold;
                     margin: 6px 0 2px 0;
                 }
-                .entity-notes-view h2, .entity-notes-live-preview h2 {
+                .entity-notes-formatted h2 {
                     font-size: 1em;
                     font-weight: bold;
                     margin: 4px 0 2px 0;
                 }
-                .entity-notes-view hr, .entity-notes-live-preview hr {
+                .entity-notes-formatted hr {
                     border: none;
                     border-top: 1px solid var(--divider-color, #e0e0e0);
                     margin: 6px 0;
+                }
+                .entity-notes-inherited-body {
+                    margin-block: 1em;
+                    margin-block: 1lh;
+                }
+                .entity-notes-inherited-actions {
+                    display: flex;
+                    flex-wrap: wrap;
+                    align-items: stretch;
+                    gap: 8px;
+                }
+                .entity-notes-inherited-actions .entity-notes-button {
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                    min-height: 36px;
+                    box-sizing: border-box;
+                    font-family: inherit;
+                    line-height: 1.25;
+                    background: var(--secondary-background-color, #eee);
+                    color: var(--primary-text-color, #111);
+                    border: 1px solid var(--divider-color, #e0e0e0);
+                    text-decoration: none;
+                }
+                .entity-notes-inherited-actions .entity-notes-button:hover {
+                    border-color: var(--primary-color, #03a9f4);
+                }
+                .entity-notes-inherited-actions .entity-notes-button:focus-visible {
+                    outline: 2px solid var(--primary-color, #03a9f4);
+                    outline-offset: 2px;
                 }
                 .entity-notes-view.hidden, .entity-notes-live-preview.hidden {
                     display: none;
@@ -376,7 +411,17 @@ class EntityNotesCard extends HTMLElement {
                     <button class="entity-notes-button entity-notes-edit-note" disabled>${localize('edit_note')}</button>
                 </div>
                 <div class="entity-notes-shared-info" style="display:none; font-size:12px; color:var(--secondary-text-color); margin-bottom:8px;"></div>
-                <div class="entity-notes-view hidden"></div>
+                ${this.isEntityFallbackEnabled() ? `<section class="entity-notes-inherited" hidden aria-label="${localize('inherited_device_note_unnamed')}">
+                    <strong class="entity-notes-inherited-title"></strong>
+                    <div class="entity-notes-inherited-body entity-notes-formatted"></div>
+                    <div class="entity-notes-inherited-actions">
+                        <button type="button" class="entity-notes-button entity-notes-add-override">${addEntityNoteLabel()}</button>
+                        <a class="entity-notes-button entity-notes-source-device">${localize('inherited_view_device')}</a>
+                    </div>
+                </section>
+                <div class="entity-notes-override-title" hidden><strong>${localize('inherited_entity_title')}</strong></div>
+                <div class="entity-notes-override-hint" hidden>${localize('inherited_entity_hint')}</div>` : ''}
+                <div class="entity-notes-view entity-notes-formatted hidden"></div>
                 <div class="entity-notes-edit-controls hidden">
                     <div class="entity-notes-persistent-toolbar">
                         ${previewButtonHtml}
@@ -406,7 +451,7 @@ class EntityNotesCard extends HTMLElement {
                     rows="1"
                 ></textarea>
                 <div class="entity-notes-shared-warning" style="display:none; font-size:12px; color:var(--secondary-text-color); margin-top:8px;">${localize('device_type_edit_warning')}</div>
-                <div class="entity-notes-live-preview hidden"></div>
+                <div class="entity-notes-live-preview entity-notes-formatted hidden"></div>
                 <div class="entity-notes-footer">
                     <div class="entity-notes-timestamp hidden"></div>
                     <div class="entity-notes-char-count">0/${maxLength}</div>
@@ -933,6 +978,11 @@ class EntityNotesCard extends HTMLElement {
 
         saveBtn.addEventListener('click', () => this.saveNote());
         deleteBtn.addEventListener('click', () => this.deleteNote());
+        this.shadowRoot.querySelector('.entity-notes-add-override')?.addEventListener('click', () => {
+            if (!this.noteLoaded || this.writePending || !this.showingInherited) return;
+            this.setInheritedDisplay(false, true);
+            this.switchToEditMode();
+        });
     }
 
         togglePreview() {
@@ -1042,6 +1092,17 @@ class EntityNotesCard extends HTMLElement {
         const textarea = this.shadowRoot.querySelector('.entity-notes-textarea');
         const actions = this.shadowRoot.querySelector('.entity-notes-actions');
         const currentText = textarea.value.trim();
+        const deleteButton = this.shadowRoot.querySelector('.entity-notes-delete');
+        if (deleteButton) deleteButton.hidden = this.hasDeviceFallback && !this.hasExistingNote;
+        if (this.showingInherited) {
+            actions.classList.add('hidden');
+            return;
+        }
+        if (this.hasDeviceFallback && !this.hasExistingNote) {
+            actions.classList.toggle('hidden', !currentText);
+            return;
+        }
+        if (this.hasDeviceFallback) actions.classList.remove('hidden');
 
         // NEW LOGIC: Check if hide-until-focus mode is enabled
         if (window.entityNotes.hideButtonsUntilFocus) {
@@ -1111,7 +1172,7 @@ class EntityNotesCard extends HTMLElement {
     }
 
     switchToEditMode() {
-        if (!this.noteLoaded) return;
+        if (!this.noteLoaded || this.showingInherited) return;
         this.isEditing = true;
         this.updateSharedWarning(true);
         const textarea = this.shadowRoot.querySelector('.entity-notes-textarea');
@@ -1184,9 +1245,26 @@ class EntityNotesCard extends HTMLElement {
         const heading = this.shadowRoot.querySelector('.entity-notes-heading');
         if (heading && window.entityNotes.enableDeviceTypeNotes && (type === 'device' || type === 'device_type')) {
             heading.style.display = 'flex';
-            this.shadowRoot.querySelector('.entity-notes-title').textContent = localize(type === 'device_type' ? 'device_type_notes' : 'device_notes');
+            this.shadowRoot.querySelector('.entity-notes-title').textContent = type === 'device_type'
+                ? deviceTypeNoteTitle() : localize('device_notes');
             this.shadowRoot.querySelector('.entity-notes-edit-note').onclick = () => this.switchToEditMode();
         }
+    }
+
+    isEntityFallbackEnabled() {
+        return (this.getAttribute('type') || 'entity') === 'entity' && !!this.getAttribute('entity-id')
+            && window.entityNotes.inheritDeviceNotes === true
+            && (window.entityNotes.enableDeviceNotes === true || window.entityNotes.enableDeviceTypeNotes === true);
+    }
+
+    setInheritedDisplay(show, drafting = false) {
+        this.showingInherited = show;
+        const inherited = this.shadowRoot.querySelector('.entity-notes-inherited');
+        const title = this.shadowRoot.querySelector('.entity-notes-override-title');
+        const hint = this.shadowRoot.querySelector('.entity-notes-override-hint');
+        if (inherited) inherited.hidden = !show;
+        if (title) title.hidden = show || !(drafting || (this.hasDeviceFallback && this.hasExistingNote));
+        if (hint) hint.hidden = !drafting;
     }
 
     async loadNote() {
@@ -1198,6 +1276,8 @@ class EntityNotesCard extends HTMLElement {
         debugLog(`Entity Notes: Loading note for ${type} ${itemId}`);
         if (!itemId) return;
         this.loadPending = true;
+        this.setInheritedDisplay(false);
+        this.hasDeviceFallback = false;
         this.noteLoaded = false;
         this.updateSharedWarning(false);
         this.loadFailed = false;
@@ -1208,7 +1288,8 @@ class EntityNotesCard extends HTMLElement {
         this.shadowRoot.querySelector('.entity-notes-textarea').classList.add('hidden');
 
         try {
-            const response = await this.authenticatedFetch(`/api/${apiPath}/${encodeURIComponent(itemId)}`);
+            const fallback = this.isEntityFallbackEnabled();
+            const response = await this.authenticatedFetch(`/api/${apiPath}/${encodeURIComponent(itemId)}${fallback ? '?include_device_note=1' : ''}`);
             if (!response.ok) {
                 throw new Error(`HTTP ${response.status}`);
             }
@@ -1230,6 +1311,17 @@ class EntityNotesCard extends HTMLElement {
             const viewDiv = this.shadowRoot.querySelector('.entity-notes-view');
             const markdownToolbar = this.shadowRoot.querySelector('.entity-notes-markdown-toolbar');
             const noteText = data.note || '';
+            const inherited = fallback && !noteText ? data.inherited_device_note : null;
+            this.hasDeviceFallback = !!(fallback && (inherited || data.has_device_fallback));
+            if (inherited) {
+                const shared = inherited.source === 'device_type';
+                const title = this.shadowRoot.querySelector('.entity-notes-inherited-title');
+                title.textContent = shared ? deviceTypeNoteTitle()
+                    : inherited.device_name ? localize('inherited_device_note', {name: inherited.device_name})
+                    : localize('inherited_device_note_unnamed');
+                this.shadowRoot.querySelector('.entity-notes-source-device').href = `/config/devices/device/${encodeURIComponent(inherited.device_id)}`;
+                this.shadowRoot.querySelector('.entity-notes-inherited-body').innerHTML = this.renderMarkdown(inherited.rendered_note ?? '');
+            }
             textarea.value = noteText;
             this.renderedNote = data.rendered_note ?? noteText;
 
@@ -1238,6 +1330,7 @@ class EntityNotesCard extends HTMLElement {
 
             // Track if there's an existing note
             this.hasExistingNote = noteText.length > 0;
+            this.setInheritedDisplay(!!inherited);
 
             this.noteLoaded = true;
             this.initialState = noteText;
@@ -1247,8 +1340,16 @@ class EntityNotesCard extends HTMLElement {
             this.updateButtonVisibility();
             setTimeout(() => this.autoResize(), 10);
 
-            // Show in view mode if there's a note, edit mode if empty
-            if (noteText.length > 0) {
+            // Show the fallback, the direct note, or the empty editor, never two at once.
+            if (inherited) {
+                viewDiv.classList.add('hidden');
+                textarea.classList.add('hidden');
+                markdownToolbar.classList.add('hidden');
+                this.shadowRoot.querySelector('.entity-notes-edit-controls').classList.add('hidden');
+                this.shadowRoot.querySelector('.entity-notes-char-count').style.display = 'none';
+                this.shadowRoot.querySelector('.entity-notes-live-preview')?.classList.add('hidden');
+                this.isEditing = false;
+            } else if (noteText.length > 0) {
                 viewDiv.innerHTML = this.renderMarkdown(this.renderedNote);
                 viewDiv.classList.remove('hidden');
                 textarea.classList.add('hidden');
@@ -1322,13 +1423,14 @@ class EntityNotesCard extends HTMLElement {
     }
 
     async saveNote() {
-        if (this.writePending || !this.noteLoaded) return;
+        if (this.writePending || !this.noteLoaded || this.showingInherited) return;
         const itemId = this.getAttribute('entity-id') || this.getAttribute('device-id');
         const type = this.getAttribute('type') || 'entity';
         const apiPath = type === 'device_type' ? 'device_type_notes' : type === 'device' ? 'device_notes' : 'entity_notes';
         const textarea = this.shadowRoot.querySelector('.entity-notes-textarea');
         const originalDraft = textarea.value;
         const note = originalDraft.trim();
+        if (this.hasDeviceFallback && !this.hasExistingNote && !note) return;
         const count = noteLength(note);
         const maxLength = window.entityNotes.maxNoteLength;
         if (count > maxLength) {
@@ -1357,6 +1459,11 @@ class EntityNotesCard extends HTMLElement {
 
                 // Update the existing note status
                 this.hasExistingNote = savedNote.length > 0;
+                if (this.hasDeviceFallback && savedNote) this.setInheritedDisplay(false);
+                if (this.hasDeviceFallback && draftUnchanged && !savedNote) {
+                    this.setWritePending(false);
+                    await this.loadNote();
+                }
                 this.updateButtonVisibility();
 
                 // Switch to view mode after saving if there's content
@@ -1384,14 +1491,14 @@ class EntityNotesCard extends HTMLElement {
     }
 
     async deleteNote() {
-        if (this.writePending || !this.noteLoaded) return;
+        if (this.writePending || !this.noteLoaded || this.showingInherited || (this.hasDeviceFallback && !this.hasExistingNote)) return;
         const itemId = this.getAttribute('entity-id') || this.getAttribute('device-id');
         const type = this.getAttribute('type') || 'entity';
         const apiPath = type === 'device_type' ? 'device_type_notes' : type === 'device' ? 'device_notes' : 'entity_notes';
 
         // New confirmation logic
         if (window.entityNotes.confirmDelete === true || window.entityNotes.confirmDelete === 'true') {
-            if (!confirm(type === 'device_type' ? localize('confirm_delete_device_type') : localize('confirm_delete', { type, item_id: itemId }))) {
+            if (!confirm(type === 'device_type' ? localize('confirm_delete_device_type') : this.hasDeviceFallback ? localize('inherited_delete_override') : localize('confirm_delete', { type, item_id: itemId }))) {
                 debugLog(`Entity Notes: Delete cancelled for ${type} ${itemId}`); // User cancelled deletion
                 return;
             }
@@ -1419,6 +1526,7 @@ class EntityNotesCard extends HTMLElement {
                 const viewDiv = this.shadowRoot.querySelector('.entity-notes-view');
 
                 // A slow delete must not erase text entered while it was pending.
+                const reloadFallback = this.hasDeviceFallback && textarea.value === originalDraft;
                 if (textarea.value === originalDraft) textarea.value = '';
                 this.initialState = '';
                 this.renderedNote = '';
@@ -1444,6 +1552,10 @@ class EntityNotesCard extends HTMLElement {
                 this.updateUndoRedoButtons();
                 this.autoResize();
                 debugLog(`Entity Notes: Note deleted successfully for ${type}`);
+                if (reloadFallback) {
+                    this.setWritePending(false);
+                    await this.loadNote();
+                }
                 // Let any other card for the same item refresh itself.
                 window.dispatchEvent(new CustomEvent('entity-notes-changed', { detail: { type, id: itemId, typeKey: this.typeKey, source: this } }));
             } else {

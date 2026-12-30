@@ -39,6 +39,7 @@
               "debug_logging": "Activar el registro de depuración",
               "max_note_length": "Longitud máxima de la nota (50-10000 caracteres)",
               "enable_device_notes": "Activar las notas de dispositivos",
+              "inherit_device_notes": "Mostrar notas de dispositivo en entidades",
               "show_note_on_device_page": "Mostrar las notas en la página del dispositivo",
               "enable_device_type_notes": "Activar las notas por tipo de dispositivo",
               "share_dashboard_notes": "Compartir todas las notas a través del sensor del panel",
@@ -46,6 +47,7 @@
               "enable_templates": "Procesar plantillas Jinja en las notas"
             },
             "data_description": {
+              "inherit_device_notes": "En Más información, muestra primero la nota del dispositivo y, si no hay una nota propia ni del dispositivo, la nota compartida del tipo. La fuente debe estar habilitada.",
               "enable_device_type_notes": "Comparte las notas entre dispositivos del mismo fabricante y modelo. Si desactivas esta opción, no se eliminará ninguna nota por tipo de dispositivo guardada.",
               "share_dashboard_notes": "Quien pueda leer el sensor podrá leer todas las notas de entidades, dispositivos y tipos de dispositivo, incluso las ocultas. Esta opción anula la selección de abajo.",
               "dashboard_entities": "Si no compartes todas las notas, quien pueda leer el sensor podrá leer las notas de estos ID de entidad. Deja la lista vacía para mostrar solo el total.",
@@ -92,6 +94,7 @@
               "debug_logging": "Activar el registro de depuración",
               "max_note_length": "Longitud máxima de la nota (50-10000 caracteres)",
               "enable_device_notes": "Activar las notas de dispositivos",
+              "inherit_device_notes": "Mostrar notas de dispositivo en entidades",
               "show_note_on_device_page": "Mostrar las notas en la página del dispositivo",
               "enable_device_type_notes": "Activar las notas por tipo de dispositivo",
               "share_dashboard_notes": "Compartir todas las notas a través del sensor del panel",
@@ -99,6 +102,7 @@
               "enable_templates": "Procesar plantillas Jinja en las notas"
             },
             "data_description": {
+              "inherit_device_notes": "En Más información, muestra primero la nota del dispositivo y, si no hay una nota propia ni del dispositivo, la nota compartida del tipo. La fuente debe estar habilitada.",
               "enable_device_type_notes": "Comparte las notas entre dispositivos del mismo fabricante y modelo. Si desactivas esta opción, no se eliminará ninguna nota por tipo de dispositivo guardada.",
               "share_dashboard_notes": "Quien pueda leer el sensor podrá leer todas las notas de entidades, dispositivos y tipos de dispositivo, incluso las ocultas. Esta opción anula la selección de abajo.",
               "dashboard_entities": "Si no compartes todas las notas, quien pueda leer el sensor podrá leer las notas de estos ID de entidad. Deja la lista vacía para mostrar solo el total.",
@@ -157,6 +161,7 @@
               "debug_logging": "Activar el registro de depuración",
               "max_note_length": "Longitud máxima de la nota (50-10000 caracteres)",
               "enable_device_notes": "Activar las notas de dispositivos",
+              "inherit_device_notes": "Mostrar notas de dispositivo en entidades",
               "show_note_on_device_page": "Mostrar las notas en la página del dispositivo",
               "enable_device_type_notes": "Activar las notas por tipo de dispositivo",
               "share_dashboard_notes": "Compartir todas las notas a través del sensor del panel",
@@ -164,6 +169,7 @@
               "enable_templates": "Procesar plantillas Jinja en las notas"
             },
             "data_description": {
+              "inherit_device_notes": "En Más información, muestra primero la nota del dispositivo y, si no hay una nota propia ni del dispositivo, la nota compartida del tipo. La fuente debe estar habilitada.",
               "enable_device_type_notes": "Comparte las notas entre dispositivos del mismo fabricante y modelo. Si desactivas esta opción, no se eliminará ninguna nota por tipo de dispositivo guardada.",
               "share_dashboard_notes": "Quien pueda leer el sensor podrá leer todas las notas de entidades, dispositivos y tipos de dispositivo, incluso las ocultas. Esta opción anula la selección de abajo.",
               "dashboard_entities": "Si no compartes todas las notas, quien pueda leer el sensor podrá leer las notas de estos ID de entidad. Deja la lista vacía para mostrar solo el total.",

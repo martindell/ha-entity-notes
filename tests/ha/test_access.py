@@ -2,6 +2,7 @@
 from copy import deepcopy
 import json
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock, patch
 
 from aiohttp import web
@@ -86,6 +87,66 @@ class AccessTests(DashboardTestCase):
                         self.assertEqual(result.status, expected)
             render.assert_not_called()
         self.assertEqual(self.snapshot(), before)
+
+    async def test_device_fallback_is_opt_in_admin_only_and_never_a_write_target(self):
+        entity_url = "/api/entity_notes/sensor.fallback_test"
+        target = entity_url + "?include_device_note=1"
+        data = self.hass.data[DOMAIN]
+        data["device_notes"]["device1"] = "Shared device maintenance note"
+        entity = SimpleNamespace(device_id="device1")
+        device = SimpleNamespace(id="device1", name_by_user="Battery pack", name="Battery",
+                                 manufacturer="Example", model="Model X")
+        data["device_type_notes"]['["example","model x"]'] = "Shared model note"
+        with (patch("homeassistant.helpers.entity_registry.async_get") as entities,
+              patch("homeassistant.helpers.device_registry.async_get") as devices):
+            entities.return_value.async_get.return_value = entity
+            devices.return_value.async_get.return_value = device
+            off = await self.request("GET", target, self.admin)
+            self.assertNotIn("inherited_device_note", json.loads(off.body))
+            data["config"]["inherit_device_notes"] = True
+            data["config"]["enable_device_type_notes"] = True
+            for user, status in [(None, 401), (self.member, 403)]:
+                self.assertEqual((await self.request("GET", target, user)).status, status)
+            self.assertNotIn("inherited_device_note", json.loads(
+                (await self.request("GET", entity_url, self.admin)).body))
+            entities.assert_not_called()
+            response = await self.request("GET", target, self.admin)
+            self.assertIn("no-store", response.headers["Cache-Control"])
+            body = json.loads(response.body)
+            self.assertEqual(body["note"], "")
+            self.assertEqual(body["inherited_device_note"], {
+                "device_id": "device1", "device_name": "Battery pack",
+                "rendered_note": "Shared device maintenance note",
+            })
+            self.assertEqual((await self.request("POST", target, self.admin, {"note": "Override"})).status, 200)
+            body = json.loads((await self.request("GET", target, self.admin)).body)
+            self.assertEqual(body["note"], "Override")
+            self.assertTrue(body["has_device_fallback"])
+            self.assertNotIn("inherited_device_note", body)
+            self.assertEqual((await self.request("DELETE", target, self.admin)).status, 200)
+            body = json.loads((await self.request("GET", target, self.admin)).body)
+            self.assertEqual(body["inherited_device_note"]["rendered_note"], data["device_notes"]["device1"])
+            self.assertEqual(data["device_notes"]["device1"], "Shared device maintenance note")
+            del data["device_notes"]["device1"]
+            shared = json.loads((await self.request("GET", target, self.admin)).body)["inherited_device_note"]
+            self.assertEqual(shared["source"], "device_type")
+            self.assertEqual(shared["rendered_note"], "Shared model note")
+            self.assertEqual((shared["manufacturer"], shared["model"]), ("Example", "Model X"))
+            data["config"]["enable_device_notes"] = False
+            data["device_notes"]["device1"] = "Hidden individual note"
+            self.assertEqual(json.loads((await self.request("GET", target, self.admin)).body)["inherited_device_note"], shared)
+            self.assertEqual((await self.request("POST", target, self.admin, {"note": "New override"})).status, 200)
+            body = json.loads((await self.request("GET", target, self.admin)).body)
+            self.assertEqual(body["note"], "New override")
+            self.assertNotIn("inherited_device_note", body)
+            self.assertEqual((await self.request("DELETE", target, self.admin)).status, 200)
+            self.assertEqual(json.loads((await self.request("GET", target, self.admin)).body)["inherited_device_note"], shared)
+            self.assertEqual(data["device_type_notes"]['["example","model x"]'], "Shared model note")
+            data["config"]["enable_device_type_notes"] = False
+            self.assertNotIn("inherited_device_note", json.loads((await self.request("GET", target, self.admin)).body))
+            data["config"]["enable_device_notes"] = True
+            devices.return_value.async_get.return_value = None
+            self.assertNotIn("inherited_device_note", json.loads((await self.request("GET", target, self.admin)).body))
 
     async def test_actions_reject_non_admin_and_unknown_callers_before_io(self):
         actions = {"backup_notes": {}, "restore_notes": {}}

@@ -43,6 +43,7 @@ from .const import (
     CONF_ENABLE_DEVICE_TYPE_NOTES,
     DEFAULT_ENABLE_DEVICE_TYPE_NOTES,
     CONF_ENABLE_DEVICE_NOTES,
+    CONF_INHERIT_DEVICE_NOTES,
     CONF_SHOW_NOTE_ON_DEVICE_PAGE,
     CONF_SHOW_MARKDOWN_TOOLBAR,
     CONF_HIDE_MARKDOWN_TOOLBAR,
@@ -62,6 +63,7 @@ from .const import (
     DEFAULT_DELETE_NOTES_WITH_ENTITY,
     DEFAULT_DELETE_NOTES_WITH_DEVICE,
     DEFAULT_ENABLE_DEVICE_NOTES,
+    DEFAULT_INHERIT_DEVICE_NOTES,
     DEFAULT_SHOW_NOTE_ON_DEVICE_PAGE,
     DEFAULT_CONFIRM_DELETE,
     DEFAULT_SHOW_MARKDOWN_TOOLBAR,
@@ -319,6 +321,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 CONF_DELETE_NOTES_WITH_ENTITY: delete_notes_with_entity,
                 CONF_DELETE_NOTES_WITH_DEVICE: delete_notes_with_device,
                 CONF_ENABLE_DEVICE_NOTES: enable_device_notes,
+                CONF_INHERIT_DEVICE_NOTES: options.get(CONF_INHERIT_DEVICE_NOTES, DEFAULT_INHERIT_DEVICE_NOTES),
                 CONF_ENABLE_DEVICE_TYPE_NOTES: enable_device_type_notes,
                 CONF_SHOW_NOTE_ON_DEVICE_PAGE: show_note_on_device_page,
                 CONF_SHOW_MARKDOWN_TOOLBAR: show_markdown_toolbar,
@@ -822,6 +825,8 @@ class NotesView(HomeAssistantView):
             return web.json_response({"error": str(error)}, status=400)
         raw_note = _notes_data(hass, self.note_type).get(storage_id, "")
         note_text, updated_at = _note_text_and_updated(raw_note)
+        if self.note_type == "entity" and request.query.get("include_device_note") == "1":
+            metadata = await self._device_fallback(hass, user, item_id, note_text)
 
         rendered_note = await _render_note(
             hass, note_text, user, **{_note_target(self.note_type)["id_field"]: item_id}
@@ -898,6 +903,39 @@ class EntityNotesView(NotesView):
     async def get(self, request, entity_id):
         """Get note for an entity."""
         return await self._get(request, entity_id)
+
+    async def _device_fallback(self, hass, user, entity_id, direct_note):
+        """Read a device fallback without changing the direct note or write target."""
+        from homeassistant.helpers import device_registry as dr, entity_registry as er
+
+        config = hass.data[DOMAIN]["config"]
+        individual_enabled = config.get(CONF_ENABLE_DEVICE_NOTES, DEFAULT_ENABLE_DEVICE_NOTES)
+        shared_enabled = config.get(CONF_ENABLE_DEVICE_TYPE_NOTES, DEFAULT_ENABLE_DEVICE_TYPE_NOTES)
+        if not config.get(CONF_INHERIT_DEVICE_NOTES, DEFAULT_INHERIT_DEVICE_NOTES) or not (individual_enabled or shared_enabled):
+            return {}
+        entity = er.async_get(hass).async_get(entity_id)
+        if not entity or not entity.device_id:
+            return {}
+        device = dr.async_get(hass).async_get(entity.device_id)
+        if not device:
+            return {}
+        text = ""
+        source = {}
+        if individual_enabled:
+            text, _ = _note_text_and_updated(_notes_data(hass, "device").get(device.id, ""))
+        if not text.strip() and shared_enabled and (type_key := device_type_identity(device)) is not None:
+            text, _ = _note_text_and_updated(_notes_data(hass, "device_type").get(type_key, ""))
+            source = {"source": "device_type", "manufacturer": device.manufacturer.strip(), "model": device.model.strip()}
+        if not text.strip():
+            return {}
+        if direct_note:
+            return {"has_device_fallback": True}
+        return {"inherited_device_note": {
+            **source,
+            "device_id": device.id,
+            "device_name": device.name_by_user or device.name or "",
+            "rendered_note": await _render_note(hass, text, user, device_id=device.id),
+        }}
 
     async def post(self, request, entity_id):
         """Save note for an entity."""
@@ -1063,6 +1101,7 @@ class EntityNotesConfigView(HomeAssistantView):
             "hideCharCountUntilFocus": config.get(CONF_HIDE_CHAR_COUNT_UNTIL_FOCUS, DEFAULT_HIDE_CHAR_COUNT_UNTIL_FOCUS),
             "enableDeviceTypeNotes": config.get(CONF_ENABLE_DEVICE_TYPE_NOTES, DEFAULT_ENABLE_DEVICE_TYPE_NOTES),
             "enableDeviceNotes": config.get(CONF_ENABLE_DEVICE_NOTES, DEFAULT_ENABLE_DEVICE_NOTES),
+            "inheritDeviceNotes": config.get(CONF_INHERIT_DEVICE_NOTES, DEFAULT_INHERIT_DEVICE_NOTES),
             "enableTemplates": config.get(CONF_ENABLE_TEMPLATES, DEFAULT_ENABLE_TEMPLATES),
             "showNoteOnDevicePage": config.get(CONF_SHOW_NOTE_ON_DEVICE_PAGE, DEFAULT_SHOW_NOTE_ON_DEVICE_PAGE),
             "confirmDelete": config.get(CONF_CONFIRM_DELETE, DEFAULT_CONFIRM_DELETE),

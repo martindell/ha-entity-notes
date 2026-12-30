@@ -221,7 +221,7 @@ class IntegrationTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_device_preferences_survive_options_save(self):
         existing = {'enable_device_notes': False, 'delete_notes_with_device': False,
-                    'show_note_on_device_page': False}
+                    'show_note_on_device_page': False, 'inherit_device_notes': True}
         form_data = build_options_schema(existing)({'display': {'hide_last_modified': True},
                                                    'behaviour': {}, 'advanced': {}})
         with patch.object(EntityNotesOptionsFlow, 'config_entry', new_callable=PropertyMock) as entry:
@@ -230,6 +230,7 @@ class IntegrationTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(result['data']['enable_device_notes'])
         self.assertFalse(result['data']['delete_notes_with_device'])
         self.assertFalse(result['data']['show_note_on_device_page'])
+        self.assertTrue(result['data']['inherit_device_notes'])
         self.assertTrue(result['data']['hide_last_modified'])
 
     async def test_device_preferences_defaults_and_explicit_changes(self):
@@ -249,6 +250,7 @@ class IntegrationTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(fresh['enable_device_notes'])
         self.assertTrue(fresh['delete_notes_with_device'])
         self.assertTrue(fresh['show_note_on_device_page'])
+        self.assertFalse(fresh['inherit_device_notes'])
 
     async def test_debug_toggle_restores_previous_level(self):
         logger = logging.getLogger('entity_notes_test_debug')

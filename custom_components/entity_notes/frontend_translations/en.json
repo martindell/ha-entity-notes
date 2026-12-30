@@ -34,9 +34,18 @@
   "retry_loading_note": "Retry",
   "edit_note": "Edit",
   "device_notes": "Device notes",
-  "device_type_notes": "Device-type notes",
+  "device_type_notes": "Device-type note",
   "device_type_shared": "{manufacturer} · {model} · Shared with {count} devices.",
   "device_type_edit_warning": "Changes apply to all devices of this type.",
   "device_type_unavailable": "Device-type notes require a manufacturer and model. Home Assistant has not supplied both for this device.",
-  "confirm_delete_device_type": "Delete this shared note for all devices of this type?"
+  "confirm_delete_device_type": "Delete this shared note for all devices of this type?",
+  "inherited_device_note": "Device note from {name}",
+  "inherited_device_note_unnamed": "Device note",
+  "inherited_device_type_note": "Shared device-type note: {model}",
+  "inherited_read_only": "Read-only here",
+  "inherited_view_device": "View device",
+  "inherited_add_entity": "Add entity note",
+  "inherited_entity_title": "Entity note",
+  "inherited_entity_hint": "This note will show here instead of the device note.",
+  "inherited_delete_override": "Delete this entity note? The device note will be shown again."
 }
